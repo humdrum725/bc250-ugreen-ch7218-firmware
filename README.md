@@ -41,15 +41,37 @@ UGREEN models 85564 / 85596), built against UGREEN's firmware **07.00.54**.
 flasher. You download UGREEN's image yourself (link and SHA-256 in [docs/BUILDING.md](docs/BUILDING.md)), and the
 flash wrapper calls UGREEN's own updater, which you get from MastaG's package (see [docs/FLASHING.md](docs/FLASHING.md)).
 
-## Quick start
+## Quick start: everything in one place
 
-0. Install the tools, including MastaG's `bc250-ch7218-fw` package (UGREEN's updater, needed to flash):
-   [docs/BUILDING.md](docs/BUILDING.md) step 0.
-1. Get the stock image and check its SHA-256: [docs/BUILDING.md](docs/BUILDING.md).
-2. Build: `python3 build/build.py --stock CH7218A-IMG.G000.07.00.54.IMG --release 1 mybuild` (builds the release patch set)
-3. Check: `sh sim/run-all.sh out/mybuild.bin`
-4. Flash: `sudo python3 tools/ch7218-flash.py out/mybuild.IMG --stock CH7218A-IMG.G000.07.00.54.IMG --allow-self-built` (type FLASH, then follow the power-cycle steps it prints)
-5. Log: `sudo python3 tools/ch7218-watch.py --minutes 60`, see [docs/LOGGING.md](docs/LOGGING.md).
+You need three things: MastaG's `bc250-ch7218-fw` package (UGREEN's updater, which does the flashing, plus a copy of
+UGREEN's stock image), the build tools, and this repo. All commands below assume they sit where these steps put them.
+
+1. **MastaG's package repository.** If you run his BC-250 kernel you already have it. Otherwise add it as his README
+   describes: [add the BC-250 package repository](https://github.com/MastaG/linux-cachyos-bc250#1-add-the-bc-250-package-repository).
+2. **Install the package and the tools:**
+
+       sudo pacman -S --needed git python sdcc binutils bc250-ch7218-fw
+
+   This puts UGREEN's updater at `/usr/lib/bc250-ch7218-fw/ch7218_fwu` and UGREEN's stock image at
+   `/usr/share/bc250-ch7218-fw/firmware/CH7218A-IMG.G000.07.00.54.IMG`.
+3. **Get this repo** (or download the "Source code" zip from the release page and unpack it):
+
+       git clone https://github.com/humdrum725/bc250-ugreen-ch7218-firmware
+       cd bc250-ugreen-ch7218-firmware
+
+4. **Build** (the stock image's SHA-256 is checked; the result must end with `IMG sha256 0e04bfde...` for release 1):
+
+       python3 build/build.py --stock /usr/share/bc250-ch7218-fw/firmware/CH7218A-IMG.G000.07.00.54.IMG --release 1 r1
+
+5. **Optional, check in the simulator:** `sh sim/run-all.sh out/r1.bin` (needs `s51` from `sdcc`).
+6. **Flash** (read [docs/FLASHING.md](docs/FLASHING.md) first; type FLASH, then follow the power-cycle steps it prints):
+
+       sudo python3 tools/ch7218-flash.py out/r1.IMG --stock /usr/share/bc250-ch7218-fw/firmware/CH7218A-IMG.G000.07.00.54.IMG
+
+7. **Optional, log the link:** `sudo python3 tools/ch7218-watch.py --minutes 60`, see [docs/LOGGING.md](docs/LOGGING.md).
+
+To go back to stock at any time: `sudo python3 tools/ch7218-flash.py /usr/share/bc250-ch7218-fw/firmware/CH7218A-IMG.G000.07.00.54.IMG`.
+Details for every step, other distributions and UGREEN's own download: [docs/BUILDING.md](docs/BUILDING.md).
 
 ## Docs
 

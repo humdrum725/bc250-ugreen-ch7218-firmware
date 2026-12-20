@@ -8,13 +8,14 @@ of the stock image). Packages (Arch/CachyOS names):
 | Needed for | Package | Check |
 |---|---|---|
 | everything | `python` (3.8 or newer) | `python3 --version` |
+| getting this repo | `git` (or the release's "Source code" zip) | `git --version` |
 | building | `sdcc` (provides `sdas8051`, `sdld`) | `sdas8051 -h` |
 | simulators | `sdcc` (provides `s51`), `binutils` (`objcopy`) | `s51 -v`, `objcopy --version` |
-| unpacking UGREEN's download (a RAR) | `unrar` or `7zip` | `unrar` / `7z` |
+| only if you use UGREEN's download instead of the package copy (a RAR) | `unrar` or `7zip` | `unrar` / `7z` |
 | flashing | MastaG's `bc250-ch7218-fw` | `ls /usr/lib/bc250-ch7218-fw/ch7218_fwu` |
 | logging, flashing, DSC tools | a kernel with `/dev/drm_dp_aux*` (MastaG's has it) | `ls /dev/drm_dp_aux*` |
 
-    sudo pacman -S --needed python sdcc binutils unrar bc250-ch7218-fw
+    sudo pacman -S --needed git python sdcc binutils bc250-ch7218-fw
 
 `bc250-ch7218-fw` comes from MastaG's `bc250-cachyos` pacman repository. If you run his BC-250 kernel you already have
 that repository; otherwise add it first, as described in his README ([add the BC-250 package
@@ -23,17 +24,26 @@ wrapper needs, and a copy of UGREEN's stock image that you can use for step 1.
 
 Ghidra is only needed for [DECOMPILE.md](DECOMPILE.md).
 
-## 1. Get UGREEN's stock image (07.00.54)
+Then get this repo and work from its folder (all paths below are relative to it):
 
-You need `CH7218A-IMG.G000.07.00.54.IMG` with this SHA-256:
+    git clone https://github.com/humdrum725/bc250-ugreen-ch7218-firmware
+    cd bc250-ugreen-ch7218-firmware
+
+## 1. The stock image (07.00.54)
+
+**Easiest:** use the copy MastaG's package installed in step 0, nothing to download:
+
+    /usr/share/bc250-ch7218-fw/firmware/CH7218A-IMG.G000.07.00.54.IMG
+
+It must have this SHA-256 (the builder checks it for you):
 
     a0d2643fed0c17b6b2cbdb27b5b77533745aa578e545217e9d13ad868a0dcb80
 
 Where it comes from: UGREEN's "CH7218 Firmware Update Tool" download on MediaFire
 (https://www.mediafire.com/file/ibuw3ezvcefcpwn/85564&85996-CH7218+Firmware+Update+Tool.zip.rar/file).
 UGREEN's manual for the DP134 (85564) / DP135 (85596) links that file and calls 07.00.54 the latest firmware for HDR/VRR
-problems (https://m.media-amazon.com/images/I/81ks1w+SzEL.pdf). MastaG's bc250-ch7218-fw package also installs it as
-`/usr/share/bc250-ch7218-fw/firmware/CH7218A-IMG.G000.07.00.54.IMG`. The hash is what matters: any copy with it works.
+problems (https://m.media-amazon.com/images/I/81ks1w+SzEL.pdf). It is the same file as the package copy. The hash is what matters: any copy with it works. If you use UGREEN's
+download, unpack it (`unrar x` or `7z x`) and pass that file's path as `--stock` instead.
 
 MastaG's modified 54 images (`...07.00.54.nowatchdog-tmds.IMG`, `...nowatchdog-tmds+frl.IMG`) also work as `--stock`:
 they are stock plus one or two watchdog bytes, so the builder undoes those bytes, checks the result against the stock
@@ -41,13 +51,13 @@ SHA-256 above, and says so in its output. Any other modified image, and every 07
 already contains MastaG's TMDS watchdog edit (`tmds-watchdog-off`), so starting from his modified copy gives the same
 image.
 
-    sha256sum CH7218A-IMG.G000.07.00.54.IMG
+    sha256sum /usr/share/bc250-ch7218-fw/firmware/CH7218A-IMG.G000.07.00.54.IMG
 
 The zip also has a `FW_Data.bin` (version 09.07.00, "RecepC to HMI,Charge"): that is for a different product. Do not use it.
 
 ## 2. Build
 
-    python3 build/build.py --stock CH7218A-IMG.G000.07.00.54.IMG --release 1 mybuild
+    python3 build/build.py --stock /usr/share/bc250-ch7218-fw/firmware/CH7218A-IMG.G000.07.00.54.IMG --release 1 mybuild
 
 With no patch names it builds the release set from `build/release-patches.txt` (one name per line). To build your own
 selection, list the names after the build name, e.g. `... mybuild tmds-watchdog-off version clock-watch`.

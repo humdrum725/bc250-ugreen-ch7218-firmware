@@ -19,7 +19,10 @@ On Windows, UGREEN's own tool (in the same MediaFire zip) can flash any image to
 
 ## Flash
 
-    sudo python3 tools/ch7218-flash.py out/mybuild.IMG --stock CH7218A-IMG.G000.07.00.54.IMG --allow-self-built
+    sudo python3 tools/ch7218-flash.py out/r1.IMG --stock /usr/share/bc250-ch7218-fw/firmware/CH7218A-IMG.G000.07.00.54.IMG
+
+For your own patch selection (an image the wrapper does not know), add `--allow-self-built`; the build report
+`out/NAME.txt` must sit next to the image. `--stock` can also point at UGREEN's download or MastaG's modified 54 copies.
 
 It shows the adapter's current firmware and the image, asks you to type FLASH (any case), flashes, then asks you to
 power-cycle the adapter and press Enter. Power cycle means: unplug the adapter from the BC-250,
@@ -60,7 +63,7 @@ There is no way to turn a 69 image into a 54 image, and none is needed: the 54 i
 
 ## Recovery
 
-- **Back to stock:** flash UGREEN's 07.00.54 (`sudo python3 tools/ch7218-flash.py CH7218A-IMG.G000.07.00.54.IMG`).
+- **Back to stock:** flash UGREEN's 07.00.54 (`sudo python3 tools/ch7218-flash.py /usr/share/bc250-ch7218-fw/firmware/CH7218A-IMG.G000.07.00.54.IMG`).
   My release numbers stay below 54 on purpose, so UGREEN's tools and MastaG's package always see stock as newer.
 - **Adapter answers but no picture:** reflash stock (the adapter must still answer on AUX; the wrapper checks that).
 - **Adapter does not answer at all:** it cannot be reflashed over AUX. Try another power cycle, another port and cable.
