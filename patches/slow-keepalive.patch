@@ -1,0 +1,25 @@
+# slow-keepalive (base 07.00.54)
+# After the stock FRL watchdog window ends, keep one watchdog check every ~8 s instead of none, so TVs/receivers that
+# come back from standby or an input switch WITHOUT a hot-plug pulse get retrained. Goes through watchdog-recheck.
+hook 27b1 expect 90 50 79 e0 put 02 70 7a 00            # watchdog countdown -> ka
+asm 707a <<
+        ljmp ka                 ; entry table
+ka:     mov  dptr,#0x5079
+        movx a,@dptr
+        jz   ka_s
+        ljmp 0x27b7
+ka_s:   mov  dptr,#0x5de6
+        movx a,@dptr
+        inc  a
+        movx @dptr,a
+        cjne a,#8,ka_x
+        clr  a
+        movx @dptr,a
+        mov  dptr,#0x5de7
+        movx a,@dptr
+        inc  a
+        jz   ka_c
+        movx @dptr,a
+ka_c:   lcall 0x65ff
+ka_x:   ljmp 0x27c0
+>>

@@ -1,0 +1,4 @@
+# dsc-cap-read-fix (base 07.00.54)
+# DPCD 0x060 (DSC support) read back 0 once flag 0x5080 was set, so the GPU could lose DSC after a re-detect.
+# Drops the conditional jump that caused it.
+hook 2b52 expect 70 03 put 00 00

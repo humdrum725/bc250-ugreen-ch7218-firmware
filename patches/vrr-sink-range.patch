@@ -1,0 +1,57 @@
+# vrr-sink-range (base 07.00.54)
+# Only advertise VRR to the GPU when the HDMI sink's EDID has a usable VRR range (HF-VSDB VRRmin > 0, VRRmax >= 60).
+# Also clears a stale range at the start of every EDID read, so a sink swap can't inherit the previous sink's range.
+hook 2b05 expect 20 04 03 put 02 6e 80     # base 0x007: JB 0x04 -> b07
+hook 2ec8 expect 30 04 25 put 02 6e 83     # ext 0x2207
+hook 2ed5 expect 30 04 04 put 02 6e 86     # ext 0x2210
+hook 2ee5 expect 30 04 04 put 02 6e 89     # ext 0x2214
+hook 1950 expect e4 90 51 4b put 12 6e 8c 00 # EDID read start -> gclr
+asm 6e80 <<
+        ljmp b07                ; 6e80
+        ljmp x07                ; 6e83
+        ljmp x10                ; 6e86
+        ljmp x14                ; 6e89
+        ljmp gclr               ; 6e8c
+b07:    lcall gate
+        jc   b07y
+        ljmp 0x2b08             ; stock: no bit -> LJMP 0x2bf7
+b07y:   ljmp 0x2b0b             ; ORL 0x03,#0x40
+x07:    lcall gate
+        jc   x07y
+        ljmp 0x2ef0
+x07y:   ljmp 0x2ecb
+x10:    lcall gate
+        jc   x10y
+        ljmp 0x2edc             ; R7 = 48
+x10y:   ljmp 0x2ed8             ; R7 = fa
+x14:    lcall gate
+        jc   x14y
+        ljmp 0x2eec             ; R7 = 00
+x14y:   ljmp 0x2ee8             ; R7 = 15
+gate:   jnb  0x04,g_no          ; CY = 1: strap set and sink range usable. Uses A, DPTR (reloaded by the stock code after).
+        mov  dptr,#0x5075
+        movx a,@dptr
+        jz   g_no
+        inc  dptr
+        movx a,@dptr
+        anl  a,#0xc0
+        jnz  g_yes
+        inc  dptr
+        movx a,@dptr
+        clr  c
+        subb a,#60
+        jc   g_no
+g_yes:  setb c
+        ret
+g_no:   clr  c
+        ret
+gclr:   clr  a
+        mov  dptr,#0x5075
+        movx @dptr,a
+        inc  dptr
+        movx @dptr,a
+        inc  dptr
+        movx @dptr,a
+        mov  dptr,#0x514b       ; stock 0x1950-0x1953: A = 0, DPTR = 0x514b
+        ret
+>>

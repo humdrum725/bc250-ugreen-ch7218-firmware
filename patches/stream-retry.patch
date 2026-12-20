@@ -1,0 +1,24 @@
+# stream-retry (base 07.00.54)
+# A stream-change event that arrives during the DSC-enable wait is retried instead of dropped (mark 0x5dc4, counter
+# 0x5dc3). Defensive: hardware testing showed it is not what fixes the stuck clock (clock-watch does).
+hook 257f expect e5 4b 60 03 02 26 1f put 02 72 60 00 00 00 00   # stream handler wait check -> sr
+asm 7260 <<
+        mov  a,0x4b             ; DSC-enable wait still running?
+        jz   sr_go
+        orl  0x2c,#0x08         ; put the stream event back for a later pass
+        mov  dptr,#0x5dc4       ; mark: an event is waiting
+        mov  a,#0x01
+        movx @dptr,a
+        ljmp 0x261f             ; stock skip path (ret)
+sr_go:  mov  dptr,#0x5dc4       ; was this event put back?
+        movx a,@dptr
+        jz   sr_b
+        clr  a
+        movx @dptr,a
+        mov  dptr,#0x5dc3       ; saved events (logger ms5dc1 3rd byte), saturates at ff
+        movx a,@dptr
+        inc  a
+        jz   sr_b
+        movx @dptr,a
+sr_b:   ljmp 0x2586             ; stock handler body (reloads DPTR and A itself)
+>>

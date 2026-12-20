@@ -1,0 +1,59 @@
+# watchdog-recheck (base 07.00.54)
+# Confirm a lost FRL lock before the stock watchdog retrains, and never call a link "locked" on a failed SCDC
+# read (stock ignores the read-error bit, so a sink that stopped answering could look locked forever).
+hook 6603 expect 12 67 e0 put 12 70 1e                  # watchdog SCDC read -> rd (via entry table)
+hook 6610 expect 5f 6e 60 0a put 02 70 1b 00               # lock test -> wr
+asm 701b <<
+        ljmp wr                 ; entry table +0
+        ljmp rd                 ; entry table +3
+rd:     lcall 0x67e0
+        mov  a,r7
+        anl  a,#0x01
+        mov  dptr,#0x5dea
+        movx @dptr,a
+        jz   rd_r
+        mov  dptr,#0x5deb
+        movx a,@dptr
+        inc  a
+        jz   rd_r
+        movx @dptr,a
+rd_r:   ret
+wr:     anl  a,r7
+        xrl  a,r6
+        jnz  wr_chk
+        mov  dptr,#0x5dea       ; locked: only if the read was clean
+        movx a,@dptr
+        jz   wr_ok
+wr_chk: mov  r7,#50
+        lcall 0x0153            ; delay
+        mov  r5,#0x03
+        mov  r7,#0x40
+        lcall 0x67e0            ; re-read SCDC 0x40
+        mov  a,r7
+        anl  a,#0x01
+        jnz  wr_lost            ; read error: lost
+        mov  dptr,#0x0705
+        movx a,@dptr
+        mov  r6,a
+        mov  dptr,#0x514d
+        movx a,@dptr
+        mov  r5,a
+        anl  a,r6
+        xrl  a,r5
+        jz   wr_rec
+wr_lost: mov dptr,#0x5de9
+        movx a,@dptr
+        inc  a
+        jz   wr_l2
+        movx @dptr,a
+wr_l2:  mov  dptr,#0x0705
+        movx a,@dptr
+        mov  r7,a               ; 54: R7 = status
+        ljmp 0x6614
+wr_rec: mov  dptr,#0x5de4
+        movx a,@dptr
+        inc  a
+        jz   wr_ok
+        movx @dptr,a
+wr_ok:  ljmp 0x661e
+>>

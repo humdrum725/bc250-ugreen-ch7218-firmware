@@ -1,0 +1,38 @@
+# retrain-guard (base 07.00.54)
+# Don't retrain an FRL link that is still locked. After a sink "ready" dip, stock code falls into a retrain even
+# when SCDC still reports all lanes locked; this checks the lock (with one retry and the lane mask) first.
+# Counter 0x5de8.
+hook 1c37 expect 20 e4 08 put 02 6f de                  # FRL_start test -> rg
+asm 6fde <<
+        ljmp rg                 ; entry table
+rg:     jb   0xe4,rg_ok
+        mov  r7,#0x40
+        lcall 0x67e6            ; R7 = SCDC 0x40, 0 on error
+        mov  a,r7
+        jnz  rg_c
+        mov  r7,#0x40           ; one retry
+        lcall 0x67e6
+        mov  a,r7
+        jnz  rg_c
+        mov  dptr,#0x5de8       ; 0 twice: count, stock retrain
+        lcall rg_inc
+        sjmp rg_rt
+rg_c:   mov  r6,a
+        mov  dptr,#0x514d       ; lane lock mask
+        movx a,@dptr
+        jz   rg_rt
+        mov  r5,a
+        anl  a,r6
+        xrl  a,r5
+        jnz  rg_rt
+        mov  dptr,#0x5de3
+        lcall rg_inc
+        ret
+rg_rt:  ljmp 0x1c3a
+rg_ok:  ljmp 0x1c42
+rg_inc: movx a,@dptr            ; saturating +1
+        inc  a
+        jz   rg_r
+        movx @dptr,a
+rg_r:   ret
+>>

@@ -1,0 +1,27 @@
+# link-state-log (base 07.00.54)
+# Link-state telemetry (XRAM 0x5df9-0x5dfe) recorded at every call of the sink-side link function: FRL state, FRL
+# rate, skip flag, training attempts, call counter. Read only.
+hook 1e4a expect 12 1b 79 put 12 71 db           # call of the sink link function -> ls
+asm 71db <<
+ls:     mov  dptr,#0x5dfd       ; calls
+        movx a,@dptr
+        inc  a
+        movx @dptr,a
+        mov  dptr,#0x5df9
+        mov  a,0x4a             ; FRL state
+        movx @dptr,a
+        inc  dptr
+        mov  a,0x1f             ; FRL rate/config (0 after a sink loss)
+        movx @dptr,a
+        inc  dptr
+        mov  a,0x27             ; bit 0x3f = b7
+        movx @dptr,a
+        mov  dptr,#0x50c5       ; training attempts
+        movx a,@dptr
+        mov  dptr,#0x5dfc
+        movx @dptr,a
+        mov  dptr,#0x5dfe
+        mov  a,0x25             ; bit 0x29 = b1
+        movx @dptr,a
+        ljmp 0x1b79
+>>

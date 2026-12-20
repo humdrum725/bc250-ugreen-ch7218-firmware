@@ -1,0 +1,40 @@
+# rs-error-log (base 07.00.54)
+# FRL Reed-Solomon error telemetry (XRAM 0x5df5-0x5df8): when the sink flags RSED_Update, read its RS correction count.
+# Read only. Needs avr-receiver (it fills 0x5df1).
+hook 1eed expect 90 07 05 put 02 71 97           # locked poll, after Update_0 write-back -> rs
+asm 7197 <<
+        ljmp rs
+rs:     mov  dptr,#0x5df1       ; Update_0 of this poll
+        movx a,@dptr
+        jnb  0xe6,rs_r          ; RSED_Update clear -> stock
+        mov  dptr,#0x5df5
+        movx a,@dptr
+        inc  a
+        jz   rs_rd
+        movx @dptr,a
+rs_rd:  mov  r7,#0x59           ; RS_Correction_Count, 2 bytes -> 0x0705/0x0706
+        mov  r5,#0x02
+        lcall 0x67e0
+        mov  a,r7
+        jz   rs_ok
+        mov  dptr,#0x5df8       ; read error
+        movx a,@dptr
+        inc  a
+        jz   rs_fix
+        movx @dptr,a
+        sjmp rs_fix
+rs_ok:  mov  dptr,#0x0705
+        movx a,@dptr
+        mov  dptr,#0x5df6
+        movx @dptr,a
+        mov  dptr,#0x0706
+        movx a,@dptr
+        mov  dptr,#0x5df7
+        movx @dptr,a
+rs_fix: mov  dptr,#0x5df1       ; put Update_0 back for the stock CED test
+        movx a,@dptr
+        mov  dptr,#0x0705
+        movx @dptr,a
+rs_r:   mov  dptr,#0x0705       ; replaced instruction
+        ljmp 0x1ef0
+>>

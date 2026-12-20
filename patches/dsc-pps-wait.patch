@@ -1,0 +1,13 @@
+# dsc-pps-wait (base 07.00.54)
+# After DSC enable, always wait the full 4 ticks for a new PPS instead of ending early when the old PPS buffer still
+# looks valid (it is never cleared). Addresses noise blocks / DSC errors reported after some warm reboots.
+hook 5328 expect 75 4b 01 put 12 70 9f                 # early exit -> pps (LCALL via entry table, back to 0x532b)
+asm 709f <<
+        ljmp pps                ; entry table
+pps:    mov  dptr,#0x5de5
+        movx a,@dptr
+        inc  a
+        jz   p_r
+        movx @dptr,a
+p_r:    ret
+>>

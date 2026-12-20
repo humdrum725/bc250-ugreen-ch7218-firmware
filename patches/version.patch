@@ -1,0 +1,4 @@
+# version (base 07.00.54)
+# Release number in the firmware version byte ("CH7218Dp" string at 0x3a69): stock 54 -> NN, so tools show 07.00.NN.
+# build.py fills in @RELEASE@ (1..53). It stays below 54 on purpose so stock 07.00.54 is always seen as newer.
+at 3a69 expect 36 put @RELEASE@

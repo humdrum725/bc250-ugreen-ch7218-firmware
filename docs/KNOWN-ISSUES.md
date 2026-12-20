@@ -1,0 +1,21 @@
+# Known issues and open questions
+
+- **Short black flashes on some monitors.** A Samsung G90XF drops its "receiver ready" signal for about 0.6 s now and
+  then. sink-debounce keeps the link up through most of them, but the cause is on the display side and is still being
+  investigated (how often it happens on stock firmware has not been compared yet). An LG TV behind a receiver showed
+  one such blip in a 6.5-hour idle test.
+- **Stuck HDMI clock after a live DSC off -> on change.** Recovered by clock-watch in about 6 s (tested on one TV
+  through one receiver). Which everyday actions trigger it (refresh-rate change, HDR toggle, game mode switches) is not
+  mapped yet. If the picture does not come back, unplug the HDMI cable at the adapter for ~5 s. Reports welcome.
+- **The FRL rate after a retrain can differ** (for example 4L6 at first link-up, 4L10 after a re-detect). Both work;
+  higher rates need more cable headroom.
+- **"8b" with 4:2:2 on LG TVs** is a label only: the picture is 10 bit.
+- **Some AV receivers stay silent after a live no-DSC -> DSC change** (seen on a Denon AVR-S760H until it restarts).
+  That is why the firmware offers DSC from the first link-up behind receivers.
+- **Untested here:** slow-keepalive (my displays always send a hot-plug pulse), dsc-pps-wait (a warm-reboot issue reported
+  by others), VRR at exactly 60 Hz.
+- **No recovery without AUX.** An adapter that does not answer on AUX after a flash cannot be reflashed from the PC.
+  This has not happened on the test units.
+- Hardware revisions: unknown (all test units are from one purchase and shipped with 07.00.54). Adapters that ship
+  with 07.00.69 are untested here.
+- Distributions other than CachyOS with MastaG's BC-250 kernel: untested.

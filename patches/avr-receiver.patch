@@ -1,0 +1,127 @@
+# avr-receiver (base 07.00.54)
+# AV-receiver support (generated block, entry table at 0x70ab, XRAM 0x5dec-0x5df4):
+#  - receiver detection at every EDID read (EDID manufacturer DON, MJI, YMH, ONK, PIO); DSC is offered from the first link-up
+#    (hiding DSC behind receivers is available only by host override 0x5ded, because a live no-DSC -> DSC change can leave
+#    some receivers silent);
+#  - uncompressed output trains FRL at least at 8G x4 (still clamped to the sink's maximum);
+#  - SCDC status telemetry (0x5df0-0x5df2) and an FRL give-up counter (0x5df3).
+hook 2b4b expect be 60 0e put 02 70 ab           # DPCD 0x06x reply -> dh
+hook 1440 expect e4 90 50 7a put 02 70 ae 00        # sink_quirk_match entry (after every EDID read) -> av
+hook 6133 expect 12 53 e1 put 12 70 b1           # FRL rate pick -> mf
+hook 6606 expect 90 07 05 put 02 70 b4           # watchdog, after its SCDC 0x40 read -> w7
+hook 1ee3 expect 12 67 e6 put 12 70 b7           # locked poll, SCDC 0x10 read -> u0
+hook 60c2 expect e4 f5 4a put 02 70 ba           # FRL training gives up -> gu
+asm 70ab <<
+        ljmp dh
+        ljmp av
+        ljmp mf
+        ljmp w7
+        ljmp u0
+        ljmp gu
+dh:     mov  dptr,#0x5dec       ; DSC hidden?
+        movx a,@dptr
+        jz   dh_n
+        mov  r3,#0x00           ; every byte of 0x060-0x06F reads 0
+        ljmp 0x2bf7
+dh_n:   cjne r6,#0x60,dh_x      ; stock path
+        ljmp 0x2b4e
+dh_x:   ljmp 0x2b5c
+av:     mov  dptr,#0x5e08       ; EDID manufacturer ID (block 0 at 0x5e00)
+        movx a,@dptr
+        mov  r6,a
+        inc  dptr
+        movx a,@dptr
+        mov  r7,a
+        mov  dptr,#avtab
+        mov  b,#0x00
+av_l:   mov  a,b
+        movc a,@a+dptr
+        jz   av_no
+        xrl  a,r6
+        jnz  av_nx
+        mov  a,b
+        inc  a
+        movc a,@a+dptr
+        xrl  a,r7
+        jz   av_yes
+av_nx:  inc  b
+        inc  b
+        sjmp av_l
+av_yes: mov  a,#0x01
+        sjmp av_st
+av_no:  clr  a
+av_st:  mov  dptr,#0x5dee       ; receiver detected
+        movx @dptr,a
+        mov  r6,a
+        mov  r7,#0x00           ; default: DSC shown from the first link-up, also behind receivers
+        mov  dptr,#0x5ded       ; host override
+        movx a,@dptr
+        jnb  0xe3,av_n0
+        mov  a,r6               ; bit3: old auto-hide behind receivers
+        mov  r7,a
+        movx a,@dptr
+av_n0:  jnb  0xe0,av_n1
+        mov  r7,#0x01           ; bit0: force hide
+        sjmp av_set
+av_n1:  jnb  0xe1,av_set
+        mov  r7,#0x00           ; bit1: force show
+av_set: mov  a,r7
+        mov  dptr,#0x5dec
+        movx @dptr,a
+        jz   av_r
+        mov  dptr,#0x5df4
+        movx a,@dptr
+        inc  a
+        jz   av_r
+        movx @dptr,a
+av_r:   clr  a                  ; replaced stock instructions
+        mov  dptr,#0x507a
+        ljmp 0x1444
+avtab:  .db 0x11,0xee,0x35,0x49,0x65,0xa8,0x3d,0xcb,0x41,0x2f,0x00,0x00   ; DON MJI YMH ONK PIO, end
+mf:     lcall 0x53e1         ; stock pick -> R7
+        mov  dptr,#0x5ded
+        movx a,@dptr
+        jb   0xe2,mf_r          ; override bit2: off
+        mov  dptr,#0x204d
+        movx a,@dptr
+        jb   0xe6,mf_r          ; compressed input
+        mov  dptr,#0x2252
+        movx a,@dptr
+        jb   0xe6,mf_r          ; DSC stream on
+        mov  a,r7
+        clr  c
+        subb a,#0x04
+        jnc  mf_r
+        mov  r7,#0x04
+        mov  dptr,#0x5def
+        movx a,@dptr
+        inc  a
+        jz   mf_r
+        movx @dptr,a
+mf_r:   ret
+w7:     mov  dptr,#0x0705       ; true SCDC 0x40 mirror
+        movx a,@dptr
+        mov  dptr,#0x5df0
+        movx @dptr,a
+        mov  dptr,#0x0705       ; replaced instruction
+        ljmp 0x6609
+u0:     lcall 0x67e6         ; R7 = SCDC 0x10 (0 on error), kept for the caller
+        mov  a,r7
+        mov  dptr,#0x5df1
+        movx @dptr,a
+        jnb  0xe1,u0_r          ; CED_update
+        mov  dptr,#0x5df2
+        movx a,@dptr
+        inc  a
+        jz   u0_r
+        movx @dptr,a
+u0_r:   ret
+gu:     mov  dptr,#0x5df3       ; FRL training gave up
+        movx a,@dptr
+        inc  a
+        jz   gu_r
+        movx @dptr,a
+gu_r:   clr  a                  ; replaced instructions, then the stock RET
+        mov  0x4a,a
+        ret
+>>

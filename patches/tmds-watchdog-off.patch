@@ -1,0 +1,4 @@
+# tmds-watchdog-off (base 07.00.54)
+# TMDS/SCDC watchdog budget 0x14 -> 0 (one byte). This is MastaG's edit from his bc250-ch7218-fw package
+# (image "07.00.54.nowatchdog-tmds"), reproduced here as a patch line so the build can start from UGREEN's stock image.
+at 1a4c expect 14 put 00

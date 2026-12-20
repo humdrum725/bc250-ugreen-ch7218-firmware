@@ -1,0 +1,67 @@
+# clock-watch (base 07.00.54)
+# Recovers the "stuck HDMI clock": after a live DSC off -> on change the HDMI clock (0x2298 bit 7) can stay off
+# while FRL is locked and the TV is connected, so the TV shows "no signal". If that state lasts ~6 s (and no stock mode
+# evaluation is pending), re-arm the stock evaluation and request the clock programming directly (flag 0x48).
+# At most 3 tries per episode; counters 0x5dc0 (tries), 0x5dc5 (total), 0x5dc6-0x5dc7 (stuck passes).
+# Guards: stream up, sink connected, FRL rate set, all lanes locked. Display asleep or TMDS mode: never fires.
+hook 027a expect 12 41 20 put 12 72 90         # main loop -> cw
+asm 7290 <<
+        lcall 0x4120            ; the replaced stock call, first
+        mov  dptr,#0x2298
+        movx a,@dptr
+        jb   0xe7,cw_ok         ; HDMI clock enabled: healthy
+        mov  dptr,#0x24bb
+        movx a,@dptr
+        jz   cw_ok              ; no stream (teardown ran): nothing to do
+        mov  dptr,#0x2051
+        movx a,@dptr
+        jnb  0xe5,cw_ok         ; no sink HPD
+        mov  a,0x1f
+        jz   cw_ok              ; no FRL rate = TMDS or no FRL link
+        mov  dptr,#0x514d
+        movx a,@dptr
+        jz   cw_ok              ; no lane mask yet
+        push 0xf0               ; B saved: nothing the main loop uses is changed
+        mov  0xf0,a
+        mov  dptr,#0x0705
+        movx a,@dptr
+        anl  a,0xf0
+        xrl  a,0xf0
+        pop  0xf0               ; POP does not touch A or the flags
+        jnz  cw_ok              ; FRL not locked: training owns this
+        mov  a,0x0a
+        jnz  cw_ret             ; stock evaluation already pending: wait for it
+        mov  dptr,#0x5dc7       ; stuck candidate: count passes
+        movx a,@dptr
+        add  a,#0x01
+        movx @dptr,a
+        mov  dptr,#0x5dc6
+        movx a,@dptr
+        addc a,#0x00
+        movx @dptr,a
+        cjne a,#0x03,cw_ret     ; ~768 passes
+        clr  a
+        movx @dptr,a
+        mov  dptr,#0x5dc0       ; tries this episode
+        movx a,@dptr
+        cjne a,#0x03,cw_try
+        sjmp cw_ret             ; 3 used: wait for a healthy state
+cw_try: inc  a
+        movx @dptr,a
+        mov  dptr,#0x5dc5       ; total recoveries
+        movx a,@dptr
+        inc  a
+        jz   cw_arm
+        movx @dptr,a
+cw_arm: mov  0x0a,#0x10         ; re-arm the stock delayed mode evaluation (0x594a -> 0x59af -> 0x5e82 .. setb 0x48)
+        setb 0x48               ; request the clock programming directly (tested: the stock evaluation alone
+        ret                     ; runs, but its 0x48 request is consumed while the clock is off)
+cw_ok:  clr  a                  ; healthy / not applicable: reset episode
+        mov  dptr,#0x5dc0
+        movx @dptr,a
+        mov  dptr,#0x5dc6
+        movx @dptr,a
+        inc  dptr
+        movx @dptr,a
+cw_ret: ret
+>>

@@ -1,0 +1,50 @@
+# host-restart (base 07.00.54)
+# Host-requested restart of the firmware already in memory (not a reload of a new image: that only happens at power-on).
+# Two-step code word XRAM 0x5dc8 = 0x52, 0x5dc9 = 0xad (tools/ch7218-unstick.py); also snapshots main-loop state into
+# 0x5dc1-0x5dc2 and 0x5dca-0x5dcf for the logger.
+hook 0270 expect 12 1f 9f put 12 72 10       # main loop -> this patch
+asm 7210 <<
+        lcall 0x1f9f           ; the replaced stock call, first
+        mov  dptr,#0x5dca       ; main-loop snapshot: event registers + FRL state, every pass
+        mov  a,0x09             ; pending events
+        movx @dptr,a
+        inc  dptr
+        mov  a,0x25             ; current event (bit 1 = 0x29 gates the link poll)
+        movx @dptr,a
+        inc  dptr
+        mov  a,0x4a             ; FRL state
+        movx @dptr,a
+        inc  dptr
+        mov  a,0x1f             ; FRL rate
+        movx @dptr,a
+        inc  dptr
+        mov  a,0x3f             ; poll countdown
+        movx @dptr,a
+        inc  dptr
+        mov  a,0x51             ; second event byte
+        movx @dptr,a
+        mov  dptr,#0x5dc1
+        mov  a,0x2c             ; third event byte
+        movx @dptr,a
+        inc  dptr
+        movx a,@dptr            ; 0x5dc2 = main-loop passes (wraps): frozen = main loop hung
+        inc  a
+        movx @dptr,a
+        mov  dptr,#0x5dc8
+        movx a,@dptr
+        cjne a,#0x52,us_r
+        inc  dptr
+        movx a,@dptr
+        cjne a,#0xad,us_r
+        clr  a
+        movx @dptr,a            ; consume the code word (start-up clears it too)
+        mov  dptr,#0x5dc8
+        movx @dptr,a
+        clr  0xaf               ; EA off
+        mov  0xa8,#0x00         ; IE = 0
+        mov  0x88,#0x00         ; TCON = 0: timers stopped, edge flags cleared
+        mov  0xd0,#0x00         ; PSW: bank 0
+        mov  0x81,#0x07         ; SP reset value
+        ljmp 0x0000
+us_r:   ret
+>>

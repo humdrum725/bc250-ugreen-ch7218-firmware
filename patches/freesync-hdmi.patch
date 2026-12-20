@@ -1,0 +1,108 @@
+# freesync-hdmi (base 07.00.54)
+# Forward AMD's FreeSync SPD packet from the DP side to HDMI, so FreeSync-aware TVs see FreeSync. The idea comes from a
+# later Chrontel firmware (09.09.64, see docs/OTHER-FIRMWARE.md); the code here is my own.
+hook 25d6 expect 75 0a c8 put 02 6f 28   # stream up: capture-type select
+hook 026d expect 12 27 a0 put 12 6f 47   # main loop: poll + FreeSync update
+asm 6f28 <<
+fs_src: mov  dptr,#0x50f0
+        movx a,@dptr
+        jnz  fs_na
+        inc  dptr
+        movx a,@dptr
+        jnz  fs_na
+        inc  dptr
+        movx a,@dptr
+        cjne a,#0x1a,fs_na
+        mov  a,#0x83
+        sjmp fs_wr
+fs_na:  mov  a,#0x81
+fs_wr:  mov  dptr,#0x2253
+        movx @dptr,a
+        mov  0x0a,#0xc8
+        ljmp 0x25d9
+fs_poll: lcall 0x27a0
+        mov  a,0x08
+        anl  a,#0x0f
+        jnz  fs_ret
+        mov  dptr,#0x24bb
+        movx a,@dptr
+        jnb  0xe3,fs_off
+        mov  dptr,#0x211a
+        movx a,@dptr
+        jnb  0xe4,fs_off
+        mov  dptr,#0x2113
+        movx a,@dptr
+        cjne a,#0x83,fs_off
+        mov  dptr,#0x2601       ; slot already holds this packet? then only re-enable
+        movx a,@dptr
+        cjne a,#0x83,fs_new
+        mov  r1,#0x41
+        mov  r7,#8
+fs_cmp: mov  0x83,#0x21
+        mov  0x82,r1
+        movx a,@dptr
+        mov  r5,a
+        mov  a,r1
+        add  a,#0xc4
+        mov  0x82,a
+        mov  0x83,#0x26
+        movx a,@dptr
+        xrl  a,r5
+        jnz  fs_new
+        inc  r1
+        djnz r7,fs_cmp
+        sjmp fs_en
+fs_new: mov  dptr,#0x24bb       ; slot off while it is rewritten (no torn packet)
+        movx a,@dptr
+        anl  a,#0xdf
+        movx @dptr,a
+        mov  dptr,#0x2601
+        mov  a,#0x83
+        movx @dptr,a
+        inc  dptr
+        mov  a,#0x01
+        movx @dptr,a
+        inc  dptr
+        mov  a,#0x08
+        movx @dptr,a
+        mov  r6,#0x8c           ; 83 + 01 + 08
+        mov  r1,#0x41
+        mov  r7,#8
+fs_cp:  mov  0x83,#0x21         ; DPH
+        mov  0x82,r1            ; DPL = 0x41..0x48
+        movx a,@dptr
+        mov  r5,a
+        add  a,r6
+        mov  r6,a
+        mov  a,r1
+        add  a,#0xc4            ; 0x41 -> 0x05
+        mov  0x82,a
+        mov  0x83,#0x26
+        mov  a,r5
+        movx @dptr,a
+        inc  r1
+        djnz r7,fs_cp
+        mov  a,r6
+        cpl  a
+        inc  a
+        mov  dptr,#0x2604
+        movx @dptr,a
+fs_en:  mov  dptr,#0x24bb
+        movx a,@dptr
+        orl  a,#0x20
+        movx @dptr,a
+        mov  dptr,#0x2579
+        movx a,@dptr
+        orl  a,#0x40
+        movx @dptr,a
+fs_ret: ret
+fs_off: mov  dptr,#0x24bb       ; clear both enables (0x23ef clears 24bb but not 2579)
+        movx a,@dptr
+        anl  a,#0xdf
+        movx @dptr,a
+        mov  dptr,#0x2579
+        movx a,@dptr
+        anl  a,#0xbf
+        movx @dptr,a
+        ret
+>>

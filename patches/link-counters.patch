@@ -1,0 +1,66 @@
+# link-counters (base 07.00.54)
+# Event counters for the logger (XRAM 0x5dd0-0x5ddf): locked polls, lost polls, retrain entries and related
+# link events. Read only; changes nothing in how the link behaves.
+hook 661e expect 12 1e dc put 12 6d f0             # locked poll -> stab (tail-jumps 0x1edc)
+hook 6614 expect e4 90 50 c5 put 12 6d f3 00       # lost poll -> unst
+hook 65e3 expect e4 90 50 c6 put 12 6d f6 00       # retrain entry -> t_rt
+hook 1c45 expect e4 90 50 54 put 12 6d f9 00       # sink loss -> t_sl
+hook 5fac expect 90 50 79 74 10 put 12 6d fc 00 00 # FRL link-up -> t_up
+hook 25f8 expect e4 90 50 54 put 12 6d ff 00       # stream off -> t_so
+asm 6df0 <<
+        ljmp stab               ; 6df0
+        ljmp unst               ; 6df3
+        ljmp t_rt               ; 6df6
+        ljmp t_sl               ; 6df9
+        ljmp t_up               ; 6dfc
+        ljmp t_so               ; 6dff
+stab:   lcall mir
+        mov dptr,#0x5dd0
+        movx a,@dptr
+        cjne a,#60,s_inc
+        sjmp s_go
+s_inc:  inc a
+        movx @dptr,a
+s_go:   ljmp 0x1edc
+unst:   lcall mir
+        clr a
+        mov dptr,#0x5dd0
+        movx @dptr,a
+        mov dptr,#0x5dd8
+        mov a,r7                ; r7 = XRAM 0x0705 (SCDC status) loaded at 0x660a
+        movx @dptr,a
+        mov dptr,#0x5dd3
+        lcall inc8
+        clr a                   ; stock 0x6614-0x6617
+        mov dptr,#0x50c5
+        ret
+t_rt:   mov dptr,#0x5dd2
+        lcall inc8
+        clr a                   ; stock 0x65e3-0x65e6
+        mov dptr,#0x50c6
+        ret
+t_sl:   mov dptr,#0x5dd4
+        lcall inc8
+        clr a                   ; stock 0x1c45-0x1c48
+        mov dptr,#0x5054
+        ret
+t_up:   mov dptr,#0x5dd7
+        lcall inc8
+        mov dptr,#0x5079        ; stock 0x5fac-0x5fb0
+        mov a,#0x10
+        ret
+t_so:   mov dptr,#0x5dda
+        lcall inc8
+        clr a                   ; stock 0x25f8-0x25fb
+        mov dptr,#0x5054
+        ret
+mir:    mov dptr,#0x5dd9
+        mov a,0x20
+        movx @dptr,a
+        ret
+inc8:   movx a,@dptr
+        inc a
+        jz i_ret
+        movx @dptr,a
+i_ret:  ret
+>>

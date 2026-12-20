@@ -1,0 +1,6 @@
+out/
+__pycache__/
+*.IMG
+*.bin
+ch7218-logs/
+ch7218-report-*.txt
