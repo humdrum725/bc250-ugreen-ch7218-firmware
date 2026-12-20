@@ -43,7 +43,8 @@ flash wrapper calls UGREEN's own updater, which you get from MastaG's package (s
 
 ## Quick start
 
-0. Install the tools: [docs/BUILDING.md](docs/BUILDING.md) step 0.
+0. Install the tools, including MastaG's `bc250-ch7218-fw` package (UGREEN's updater, needed to flash):
+   [docs/BUILDING.md](docs/BUILDING.md) step 0.
 1. Get the stock image and check its SHA-256: [docs/BUILDING.md](docs/BUILDING.md).
 2. Build: `python3 build/build.py --stock CH7218A-IMG.G000.07.00.54.IMG --release 1 mybuild` (builds the release patch set)
 3. Check: `sh sim/run-all.sh out/mybuild.bin`

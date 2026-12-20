@@ -7,7 +7,8 @@ brick, and every bad test build still answered on AUX so it could be reflashed. 
 
 This repo does not contain one. `tools/ch7218-flash.py` runs UGREEN's own Linux updater `ch7218_fwu`, unmodified, which
 MastaG's `bc250-ch7218-fw` package installs (`/usr/lib/bc250-ch7218-fw/ch7218_fwu`; on other distros copy it from that
-package, or give `--flasher PATH`). The wrapper checks the updater's SHA-256 before running it:
+package, or give `--flasher PATH`). Install it with `sudo pacman -S bc250-ch7218-fw` (MastaG's `bc250-cachyos`
+repository, see [his README](https://github.com/MastaG/linux-cachyos-bc250#1-add-the-bc-250-package-repository)). The wrapper checks the updater's SHA-256 before running it:
 
     79a87d9d0f4def58a3792661c1055de26d8f9cf29f0537ab316d31826bc42788
 

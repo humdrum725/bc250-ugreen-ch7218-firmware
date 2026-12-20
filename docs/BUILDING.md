@@ -14,7 +14,12 @@ of the stock image). Packages (Arch/CachyOS names):
 | flashing | MastaG's `bc250-ch7218-fw` | `ls /usr/lib/bc250-ch7218-fw/ch7218_fwu` |
 | logging, flashing, DSC tools | a kernel with `/dev/drm_dp_aux*` (MastaG's has it) | `ls /dev/drm_dp_aux*` |
 
-    sudo pacman -S --needed python sdcc binutils unrar
+    sudo pacman -S --needed python sdcc binutils unrar bc250-ch7218-fw
+
+`bc250-ch7218-fw` comes from MastaG's `bc250-cachyos` pacman repository. If you run his BC-250 kernel you already have
+that repository; otherwise add it first, as described in his README ([add the BC-250 package
+repository](https://github.com/MastaG/linux-cachyos-bc250#1-add-the-bc-250-package-repository)). The package installs UGREEN's updater (`/usr/lib/bc250-ch7218-fw/ch7218_fwu`), which the flash
+wrapper needs, and a copy of UGREEN's stock image that you can use for step 1.
 
 Ghidra is only needed for [DECOMPILE.md](DECOMPILE.md).
 
