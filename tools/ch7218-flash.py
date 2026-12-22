@@ -35,6 +35,7 @@ KNOWN = {STOCK_SHA: 'UGREEN stock 07.00.54',     # release images are added here
          STOCK69_SHA: 'UGREEN stock 07.00.69',
          '0e04bfde6d39ae1b823c05a09f25e38485f61f423f211aa60fca8dbd8e4a5f25': 'release 07.00.01',
          'ab8b46566343a4601a821cd64e729807b5124332582421d9834f38eb4d48e769': 'release 07.00.02'}
+OUR_VERSIONS = {int(v.rsplit('.', 1)[1]) for v in KNOWN.values() if v.startswith('release 07.00.')}  # NN this project built
 STATEMENT_69 = 'HARDWARE MAY DIFFER AND 69 IS NOT TESTED'
 sha = lambda b: hashlib.sha256(b).hexdigest()
 
@@ -175,7 +176,7 @@ def recovery_copy(path, need69):
 
 def confirm_adapter(cur, image_sha, force69):
     """stop, or ask for a typed statement, when the adapter does not run firmware these builds were tested on"""
-    if cur is not None and 0 < cur <= 54: return
+    if cur == 54 or cur in OUR_VERSIONS: return   # stock 54, or a version this project built: no extra question
     if cur == 69 and image_sha != STOCK69_SHA:
         if not force69:
             sys.exit('STOP: this adapter runs 07.00.69. Every adapter tested with this project shipped with 07.00.54. An adapter\n'
