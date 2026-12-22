@@ -19,7 +19,7 @@ def image(kind):
     subprocess.run(['objcopy', '-I', 'binary', '-O', 'ihex', p + '.bin', p + '.ihx'], check=True); return p + '.ihx'
 IMG = {k: image(k) for k in ('rg', 'wr', 'ka', 'pps')}
 def sim(kind, setup, brk, pc, dump='0x5de0 0x5dff', runs=1):
-    p = subprocess.Popen(['s51', '-t', '8052', '-b', '-c', '-'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    p = subprocess.Popen(['prlimit', '--cpu=120', 's51', '-t', '8052', '-b', '-c', '-'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     c = [f'file "{IMG[kind]}"', 'fill xram 0 0xffff 0'] + setup + [f'break {b:#x}' for b in brk]
     for i in range(runs):
         c += ['set mem iram 0x71 0x34', 'set mem iram 0x72 0x12', 'set mem sfr 0x81 0x72', f'pc {pc:#x}', 'run']

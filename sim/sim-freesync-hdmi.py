@@ -7,7 +7,7 @@ def run(name, sets, start, stop, checks):
     c = [f'file "{t}/s.ihx"', 'fill xram 0 0xffff 0', 'set mem sfr 0x81 0x70'] + sets + [f'break {stop:#x}', f'pc {start:#x}', 'run', 'echo RESULT']
     for a, n in checks: c.append(f'dump {"iram" if a < 0x100 else "xram"} {a:#x} {a + n - 1:#x}')
     c += ['info reg', 'quit']
-    p = subprocess.run(['s51', '-t', '8052', '-b', '-c', '-'], input='\n'.join(c) + '\n', capture_output=True, text=True, timeout=30)
+    p = subprocess.run(['prlimit', '--cpu=120', 's51', '-t', '8052', '-b', '-c', '-'], input='\n'.join(c) + '\n', capture_output=True, text=True, timeout=30)
     res = p.stdout.split('RESULT')[-1]; st = int(re.findall(r'Stop at 0x([0-9a-f]+)', p.stdout)[-1], 16)
     sp = int(re.search(r'SP 0x([0-9a-f]{2})', res)[1], 16)
     got = []

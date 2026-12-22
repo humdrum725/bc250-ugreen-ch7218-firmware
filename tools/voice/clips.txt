@@ -1,0 +1,16 @@
+# Spoken instructions of tools/ch7218-flash.py --guided: "name: text", one clip per line.
+# After a change run build/make-voice.py (docs/TOOLS.md) to make NAME.opus again.
+test: This is the sound check for the adapter update. If the screen goes black, I will tell you what to do from here. If you can hear this, hold the Control key for two seconds.
+power_cycle: The update is written. Now restart the adapter. Unplug the adapter from the computer. Unplug the H D M I cable from the adapter. Wait five seconds. Plug both back in. Then hold the Control key for two seconds.
+checking: Checking the adapter. This takes up to one minute.
+good: The adapter answers, and its H D M I link is up. If you have a picture, hold the Control key for two seconds. If the screen is black, hold the space bar for three seconds. That puts the original firmware back.
+no_link: The adapter answers, but the display link is not working. To put the original firmware back, hold the space bar for three seconds. To check again, hold the Control key for two seconds.
+old_version: The adapter is not running the version that was just written. It probably did not lose power. Unplug both ends, wait five seconds, plug both back in, and hold the Control key for two seconds. To put the original firmware back instead, hold the space bar for three seconds.
+no_answer: The adapter does not answer. It cannot be repaired until it does. Unplug both ends of the adapter, wait ten seconds, and plug both back in. Then hold the Control key for two seconds to check again. To stop, hold the Escape key for three seconds.
+removed: The adapter is unplugged, or it stopped answering. When it is back, I will check it again. To stop, hold the Escape key for three seconds.
+reverting: Putting the original firmware back. This takes about one minute. Do not unplug anything.
+revert_failed: Writing the original firmware failed. Do not unplug the adapter. To try again, hold the space bar for three seconds. To stop, hold the Escape key for three seconds.
+good_original: The original firmware is back, and the display link is up. If you have a picture, hold the Control key for two seconds. If the screen is black, check the cable and the display, then hold the space bar for three seconds to write the original firmware again.
+no_link_original: The original firmware is back, but the display link is not working. Check the cable, and that the display is on. Then hold the Control key for two seconds to check again.
+done: All done. The adapter is working.
+stopped: Stopped. Nothing more will be changed.

@@ -10,7 +10,7 @@ of the stock image). Packages (Arch/CachyOS names):
 | everything | `python` (3.8 or newer) | `python3 --version` |
 | getting this repo | `git` (or the release's "Source code" zip) | `git --version` |
 | building | `sdcc` (provides `sdas8051`, `sdld`) | `sdas8051 -h` |
-| simulators | `sdcc` (provides `s51`), `binutils` (`objcopy`) | `s51 -v`, `objcopy --version` |
+| simulators | `sdcc` (provides `s51`), `binutils` (`objcopy`), `util-linux` (`prlimit`, limits a simulator to 120 s of CPU time) | `s51 -v`, `objcopy --version` |
 | only if you use UGREEN's download instead of the package copy (a RAR) | `unrar` or `7zip` | `unrar` / `7z` |
 | flashing | MastaG's `bc250-ch7218-fw` | `ls /usr/lib/bc250-ch7218-fw/ch7218_fwu` |
 | logging, flashing, DSC tools | a kernel with `/dev/drm_dp_aux*` (MastaG's has it) | `ls /dev/drm_dp_aux*` |

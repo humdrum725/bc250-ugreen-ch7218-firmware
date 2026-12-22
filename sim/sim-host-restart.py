@@ -6,7 +6,7 @@ CALLEE = {'54': 0x1f9f, '69': 0x1dd7}[v]
 t = tempfile.mkdtemp(); b = bytearray(open(img, 'rb').read()); b[CALLEE] = 0x22          # stock main-loop callee -> RET
 open(t + '/i.bin', 'wb').write(b); subprocess.run(['objcopy', '-I', 'binary', '-O', 'ihex', t + '/i.bin', t + '/i.ihx'], check=True)
 def sim(c8, c9):
-    p = subprocess.Popen(['s51', '-t', '8052', '-b', '-c', '-'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    p = subprocess.Popen(['prlimit', '--cpu=120', 's51', '-t', '8052', '-b', '-c', '-'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     c = [f'file "{t}/i.ihx"', 'fill xram 0 0xffff 0', f'set mem xram 0x5dc8 {c8:#x}', f'set mem xram 0x5dc9 {c9:#x}',
          'set mem sfr 0xa8 0x87', 'set mem sfr 0x88 0x55', 'set mem sfr 0xd0 0x08',
          'set mem iram 0x71 0x73', 'set mem iram 0x72 0x02', 'set mem sfr 0x81 0x72',   # return address 0x0273
@@ -33,7 +33,7 @@ print(f'{sum(ok)}/{len(ok)} pass')
 SRC = {0x09: 0x5dca, 0x25: 0x5dcb, 0x4a: 0x5dcc, 0x1f: 0x5dcd, 0x3f: 0x5dce, 0x51: 0x5dcf, 0x2c: 0x5dc1}
 def snap(cnt):
     vals = {a: 0x11 + i * 0x13 for i, a in enumerate(SRC)}
-    p = subprocess.Popen(['s51', '-t', '8052', '-b', '-c', '-'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    p = subprocess.Popen(['prlimit', '--cpu=120', 's51', '-t', '8052', '-b', '-c', '-'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     c = [f'file "{t}/i.ihx"', 'fill xram 0 0xffff 0', f'set mem xram 0x5dc2 {cnt:#x}'] + [f'set mem iram {a:#x} {v:#x}' for a, v in vals.items()]
     c += ['set mem iram 0x71 0x73', 'set mem iram 0x72 0x02', 'set mem sfr 0x81 0x72', 'break 0x0273', 'break 0x0000', 'pc 0x0270', 'run',
           'echo RESULT', 'dump xram 0x5dc0 0x5dcf', 'dump iram 0x00 0x5f', 'quit']

@@ -7,7 +7,7 @@ A = {'54': dict(call=0x1e4a, fn=0x1b79), '69': dict(call=0x1c82, fn=0x199d)}[v]
 t = tempfile.mkdtemp(); b = bytearray(open(img, 'rb').read())
 open(t + '/i.bin', 'wb').write(b); subprocess.run(['objcopy', '-I', 'binary', '-O', 'ihex', t + '/i.bin', t + '/i.ihx'], check=True)
 def sim(setup):
-    p = subprocess.Popen(['s51', '-t', '8052', '-b', '-c', '-'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    p = subprocess.Popen(['prlimit', '--cpu=120', 's51', '-t', '8052', '-b', '-c', '-'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     c = [f'file "{t}/i.ihx"', 'fill xram 0 0xffff 0'] + setup + [f'break {A["fn"]:#x}', 'set mem sfr 0x81 0x60', f'pc {A["call"]:#x}', 'run',
          'echo RESULT', 'dump xram 0x50c5 0x50c5', 'dump xram 0x5df0 0x5dff', 'dump iram 0x20 0x2f', 'dump iram 0x48 0x4f', 'dump iram 0x18 0x1f',
          'dump iram 0x60 0x63', 'info reg', 'quit']

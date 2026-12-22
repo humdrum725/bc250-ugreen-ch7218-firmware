@@ -17,7 +17,8 @@ Every new release goes through all of these before it is tagged:
 4. `tools/ch7218-flash.py`: add the new image's SHA-256 to `KNOWN` and keep every older release in it, so people can
    still flash or recognize them.
 5. This file: a new section with the base, the patch list, what changed, and the image SHA-256.
-6. Review the full change, then tag `v07.00.NN`. No images are attached: everyone builds their own and compares the
+6. If a tool changed: `python3 -I sim/test-flash-tool.py` passes.
+7. Review the full change, then tag `v07.00.NN`. No images are attached: everyone builds their own and compares the
    hash with the one listed here.
 
 ## 07.00.01 (first public release)
@@ -26,3 +27,15 @@ sink-debounce retrain-guard watchdog-recheck avr-receiver rs-error-log link-stat
 freesync-hdmi host-restart stream-retry clock-watch.
 Image SHA-256 (`build.py --release 1`, which builds the set in `build/release-patches.txt`):
 `0e04bfde6d39ae1b823c05a09f25e38485f61f423f211aa60fca8dbd8e4a5f25`
+
+## 07.00.02
+Base UGREEN 07.00.54. Same patch set as 07.00.01. One patch changed: **sink-debounce** is revised so that, while a clock
+request is pending and the HDMI clock is off (right after a mode evaluation), the blip is no longer waited out — the stock
+teardown runs, which keeps the request and retrains the link at a rate chosen for the new mode (counter 0x5dff / logger
+field `keep5dff`). This fixes a stuck clock ("no signal") after a live DSC off -> on change, seen through an AV receiver.
+Image SHA-256 (`build.py --release 2`):
+`ab8b46566343a4601a821cd64e729807b5124332582421d9834f38eb4d48e769`
+
+Note: because the sink-debounce patch changed, building `--release 1` from this tree no longer reproduces 07.00.01. To
+rebuild an earlier release, check out its tag (e.g. `v07.00.01`), which carries that release's patch sources. Each tag
+reproduces its own listed SHA-256.

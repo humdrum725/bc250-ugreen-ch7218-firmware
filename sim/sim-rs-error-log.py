@@ -8,7 +8,7 @@ s = bytes.fromhex('905dfde0900705f0905dfee0900706f0905dffe0ff905dfce004f022')
 b[A['rd3']:A['rd3'] + len(s)] = s
 open(t + '/i.bin', 'wb').write(b); subprocess.run(['objcopy', '-I', 'binary', '-O', 'ihex', t + '/i.bin', t + '/i.ihx'], check=True)
 def sim(setup):
-    p = subprocess.Popen(['s51', '-t', '8052', '-b', '-c', '-'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    p = subprocess.Popen(['prlimit', '--cpu=120', 's51', '-t', '8052', '-b', '-c', '-'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     c = [f'file "{t}/i.ihx"', 'fill xram 0 0xffff 0'] + setup + [f'break {A["ret"]:#x}', 'set mem iram 0x71 0x34', 'set mem iram 0x72 0x12',
          'set mem sfr 0x81 0x72', f'pc {A["hk"]:#x}', 'run', 'echo RESULT', 'dump xram 0x0705 0x0706', 'dump xram 0x5df0 0x5dff', 'info reg', 'quit']
     p.stdin.write('\n'.join(c) + '\n'); p.stdin.flush(); out = p.communicate(timeout=60)[0]; res = out.split('RESULT')[-1]

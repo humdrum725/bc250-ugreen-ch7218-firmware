@@ -6,7 +6,7 @@ CALLEE = {'54': 0x4120, '69': 0x3f86}[v]
 t = tempfile.mkdtemp(); b = bytearray(open(img, 'rb').read()); b[CALLEE] = 0x22
 open(t + '/i.bin', 'wb').write(b); subprocess.run(['objcopy', '-I', 'binary', '-O', 'ihex', t + '/i.bin', t + '/i.ihx'], check=True)
 def sim(x2298=0x40, x24bb=0x2f, x2051=0xe0, mask=0x1e, lock=0x5e, frl=0x05, i0a=0, hi=0, lo=0, tries=0, tot=0):
-    p = subprocess.Popen(['s51', '-t', '8052', '-b', '-c', '-'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    p = subprocess.Popen(['prlimit', '--cpu=120', 's51', '-t', '8052', '-b', '-c', '-'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     c = [f'file "{t}/i.ihx"', 'fill xram 0 0xffff 0']
     for a, val in ((0x2298, x2298), (0x24bb, x24bb), (0x2051, x2051), (0x514d, mask), (0x0705, lock), (0x5dc6, hi), (0x5dc7, lo), (0x5dc0, tries), (0x5dc5, tot)):
         c.append(f'set mem xram {a:#x} {val:#x}')

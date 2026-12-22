@@ -17,5 +17,5 @@
 - **No recovery without AUX.** An adapter that does not answer on AUX after a flash cannot be reflashed from the PC.
   This has not happened on the test units.
 - Hardware revisions: unknown (all test units are from one purchase and shipped with 07.00.54). Adapters that ship
-  with 07.00.69 are untested here.
+  with 07.00.69 are untested here; the flash wrapper refuses them unless forced (FLASHING.md).
 - Distributions other than CachyOS with MastaG's BC-250 kernel: untested.

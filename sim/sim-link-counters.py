@@ -15,7 +15,7 @@ CASES = [  # 54: name, start, stop, counter, preset, expect A, expect DPTR
     ('saturation (sink loss at fe)', 0x1c45, 0x1c49, 0x5dd4, 0xfe, 0x00, 0x5054),
 ]
 for name, a, stop, ctr, pre, ea, edp in CASES:
-    p = subprocess.Popen(['s51', '-t', '8052', '-b', '-c', '-'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    p = subprocess.Popen(['prlimit', '--cpu=120', 's51', '-t', '8052', '-b', '-c', '-'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     cmds = [f'file "{t}/s.ihx"', 'fill xram 0 0xffff 0', f'set mem xram {ctr:#x} {pre}', 'set mem sfr 0x81 0x70',
             'set mem sfr 0xe0 0x5a', 'set mem sfr 0x82 0x34', 'set mem sfr 0x83 0x12', f'break {stop:#x}', f'pc {a:#x}', 'run']
     p.stdin.write('\n'.join(cmds) + '\n'); p.stdin.flush(); time.sleep(0.5)

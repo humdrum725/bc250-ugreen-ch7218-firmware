@@ -5,8 +5,9 @@ img = sys.argv[1]; t = tempfile.mkdtemp()
 b = bytearray(open(img, 'rb').read()); b[0x0153] = 0x22; open(t + '/s.bin', 'wb').write(b)
 subprocess.run(['objcopy', '-I', 'binary', '-O', 'ihex', t + '/s.bin', t + '/s.ihx'], check=True)
 def run(name, v241b, blip_after, estop, exp):
-    p = subprocess.Popen(['s51', '-t', '8052', '-b', '-c', '-'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    c = [f'file "{t}/s.ihx"', 'fill xram 0 0xffff 0', f'set mem xram 0x241b {v241b:#x}', 'set mem sfr 0x81 0x70',
+    p = subprocess.Popen(['prlimit', '--cpu=120', 's51', '-t', '8052', '-b', '-c', '-'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    c = [f'file "{t}/s.ihx"', 'fill xram 0 0xffff 0', f'set mem xram 0x241b {v241b:#x}', 'set mem sfr 0x81 0x70', 'set mem iram 0x29 0',   # no clock request pending
+        
          'break 0x1b93', 'break 0x1c45']
     if blip_after:
         c += ['break 0x0153'] + ['pc 0x1b89', 'run'] + ['run'] * (blip_after - 1) + ['set mem xram 0x241b 0xef', 'delete 3', 'run']

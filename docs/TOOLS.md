@@ -1,6 +1,6 @@
 # Tools
 
-All tools are Python 3 (standard library only) or POSIX sh. Tools that touch the adapter need root to open
+All tools are Python 3 (standard library only, except `ch7218_grips.py`, which needs numpy and ffmpeg) or POSIX sh. Tools that touch the adapter need root to open
 `/dev/drm_dp_aux*` and find the adapter themselves (DPCD 0x500 = OUI 2b02f0, 0x503 = "CH7218"). Adapter firmware
 variables are read through the firmware's vendor window: write "Ch" to DPCD 0xAFFFF once, then DPCD 0xA0000 + address
 reads XRAM. None of the tools read DPCD 0x050-0x05F (reading it hides DSC until the next power-up) or the chip's
@@ -12,7 +12,8 @@ key-storage areas. Tools that use the adapter pause a running `ch7218-watch` sys
 | sim/run-all.sh | no | out/NAME.bin | temp files | - |
 | tools/ch7218-watch.py | yes (open only) | adapter state, kernel log, sysfs | its log dir; vendor unlock; resets one counter (0x5de7) | only with --recover |
 | tools/ch7218-report.py | yes | logs, EDID, sysfs, debugfs, adapter version | one report file | no |
-| tools/ch7218-flash.py | yes | image, adapter version/link | adapter flash (via UGREEN's updater) | yes |
+| tools/ch7218-flash.py | yes | image, adapter version/link; with --guided: held Ctrl/Space/Escape | adapter flash (via UGREEN's updater) | yes |
+| tools/ch7218_grips.py | for --guided (root); stand-alone as your user | Steam Controller (2026) HID nodes | plays the voice clips on the controller grips | - |
 | tools/ch7218-dsc.py | yes | adapter | XRAM 0x5dec-0x5ded (lost at power-off) | yes (re-detect) |
 | tools/ch7218-dsc-test.py | yes | adapter | amdgpu debugfs dsc_clock_en | yes, twice |
 | tools/ch7218-unstick.py | yes | adapter | XRAM 0x5020 or 0x5dc8-0x5dc9 | yes (re-detect) |
@@ -48,7 +49,24 @@ no date), all event lines, the log window around the time you give, and your ans
 name, user name, IP and MAC addresses. Read it before posting. See [REPORTING.md](REPORTING.md).
 
 ## tools/ch7218-flash.py
-Flash with checks and a guided power cycle. See [FLASHING.md](FLASHING.md).
+Flash with checks and a guided power cycle. `--guided`: spoken instructions and held keys for a black screen (module
+`ch7218_guided.py`, clips in `voice/`; a Steam Controller (2026) can be the non-HDMI audio device through
+`ch7218_grips.py`, loudness `--grip-gain`); `--rehearse`: the same checks without flashing; `--force-69`: adapters that
+run 07.00.69, untested. See [FLASHING.md](FLASHING.md).
+
+## tools/ch7218_grips.py
+Plays the `--guided` voice clips on a Steam Controller (2026)'s grip actuators (8 kHz mono mu-law over HID, with speech
+shaping — the same wire protocol as Kyty's `steamGripHaptics.cpp`, from RenHDrum's research). A non-HDMI output that
+survives the adapter going black, and the flasher's root can open the controller's HID node directly. Needs numpy and
+ffmpeg. Used automatically by `ch7218-flash.py --guided` when a controller is the chosen device; stand-alone:
+`python3 ch7218_grips.py play FILE [--gain 0..4]`, `detect`, or `off`.
+
+## sim/test-flash-tool.py
+`python3 -I sim/test-flash-tool.py`. Tests the flash wrapper offline with a simulated adapter, keyboard and voice.
+
+## build/make-voice.py
+Makes the clips again from `tools/voice/clips.txt` (Piper, voice en_US-ljspeech-high, trained on the public-domain LJ
+Speech recordings). Only needed after changing the text.
 
 ## tools/ch7218-dsc.py
 `status | auto | autohide | hide | show [--no-minfrl]` (needs avr-receiver). Changes whether the adapter offers DSC to

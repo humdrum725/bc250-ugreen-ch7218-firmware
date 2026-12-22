@@ -7,7 +7,7 @@ img, v = sys.argv[1], sys.argv[2]
 CHK, BODY, DISP = {'54': (0x257f, 0x2586, 0x39f2), '69': (0x2423, 0x242a, 0x3858)}[v]
 t = tempfile.mkdtemp(); subprocess.run(['objcopy', '-I', 'binary', '-O', 'ihex', img, t + '/i.ihx'], check=True)
 def sim(pc, w4b, e2c, cnt, mark=0):
-    p = subprocess.Popen(['s51', '-t', '8052', '-b', '-c', '-'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    p = subprocess.Popen(['prlimit', '--cpu=120', 's51', '-t', '8052', '-b', '-c', '-'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     c = [f'file "{t}/i.ihx"', 'fill xram 0 0xffff 0', f'set mem xram 0x5dc3 {cnt:#x}', f'set mem xram 0x5dc4 {mark:#x}', f'set mem iram 0x4b {w4b:#x}',
          f'set mem iram 0x2c {e2c:#x}', 'set mem iram 0x25 0', 'set mem iram 0x71 0x73', 'set mem iram 0x72 0x02',
          'set mem sfr 0x81 0x72', 'break 0x0273', f'break {BODY:#x}', f'pc {pc:#x}', 'run', 'echo RESULT',

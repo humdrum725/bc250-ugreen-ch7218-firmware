@@ -89,7 +89,7 @@ REGS = [('wd5079', 0x5079, 1), ('c5c6', 0x50c5, 2), ('scdc0705', 0x0705, 3), ('m
         ('irq504e', 0x504e, 2), ('int2401', 0x2401, 1), ('int2409', 0x2409, 1), ('r2282', 0x2282, 1),
         ('dsc506b', 0x506b, 2), ('pps2180', 0x2180, 4), ('dsc2252', 0x2252, 1), ('ms5dc1', 0x5dc1, 3),
         ('ms5dca', 0x5dca, 6), ('cw5dc0', 0x5dc0, 1), ('cw5dc5', 0x5dc5, 3), ('cnt500e', 0x500e, 2),
-        ('cnt506a', 0x506a, 1)]
+        ('cnt506a', 0x506a, 1), ('keep5dff', 0x5dff, 1)]
 # plain DPCD: downspread caps/ctrl, sink count + IRQ vector + lane status + port status, extended caps copy, DSC status
 DPCD = [('dp003', 0x003, 1), ('dp107', 0x107, 1), ('dp200', 0x200, 6), ('dp2203', 0x2203, 1), ('dp20f', 0x20f, 1)]
 cur = None; curname = None

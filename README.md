@@ -68,6 +68,9 @@ UGREEN's stock image), the build tools, and this repo. All commands below assume
 
        sudo python3 tools/ch7218-flash.py out/r1.IMG --stock /usr/share/bc250-ch7218-fw/firmware/CH7218A-IMG.G000.07.00.54.IMG
 
+   Add `--guided` for spoken instructions if the screen stays black (needs a sound device that is not HDMI — a USB/BT
+   headset, a DualSense, or a Steam Controller's grips). Adapters that report 07.00.69 are untested and refused unless
+   forced: [docs/FLASHING.md](docs/FLASHING.md).
 7. **Optional, log the link:** `sudo python3 tools/ch7218-watch.py --minutes 60`, see [docs/LOGGING.md](docs/LOGGING.md).
 
 To go back to stock at any time: `sudo python3 tools/ch7218-flash.py /usr/share/bc250-ch7218-fw/firmware/CH7218A-IMG.G000.07.00.54.IMG`.
