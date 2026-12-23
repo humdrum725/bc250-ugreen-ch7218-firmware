@@ -1,7 +1,7 @@
 # vrr-sink-range (base 07.00.54)
 # Advertise VRR to the GPU only when the HDMI sink's EDID VRR range is usable (HF-VSDB VRRmin > 0, VRRmax >= 60).
 # If the sink has no usable HF-VSDB VRRmin (the range reads empty, e.g. FreeSync only via the AMD VSDB), fall back to
-# stock behaviour (advertise when the strap is set) so those displays don't lose the VRR they get on stock 07.00.54.
+# stock behavior (advertise when the strap is set) so those displays don't lose the VRR they get on stock 07.00.54.
 # Also clears a stale range at the start of every EDID read, so a sink swap can't inherit the previous sink's range.
 # Design note: the VRRmin==0 fallback is deliberately coarse - ANY VRRmin==0 falls back to stock, not only a truly-empty
 # HF block. A precise variant (fall back only when the whole range is zero, still gating a malformed VRRmin=0-with-max

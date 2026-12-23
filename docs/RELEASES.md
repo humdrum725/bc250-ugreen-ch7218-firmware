@@ -44,7 +44,7 @@ Base UGREEN 07.00.54. Adds one patch to the 07.00.02 set and revises one:
   without a PC re-detect. Only in the exact gave-up state; a working link, TMDS, a sleeping sink or a running train never
   match (counter 0x5dd1 / logger field `tel5dd0`).
 - **vrr-sink-range** (revised): when the sink has no usable HF-VSDB range (VRRmin == 0, e.g. FreeSync only via the AMD
-  VSDB), fall back to stock behaviour (advertise when the strap is set) instead of gating VRR off - so AMD-VSDB-only
+  VSDB), fall back to stock behavior (advertise when the strap is set) instead of gating VRR off - so AMD-VSDB-only
   displays keep the VRR they get on stock 07.00.54.
 Image SHA-256 (`build.py --release 3`):
 `16ca51f5a0c7c5ef71769a573f7da65c752fa811a1bd6762e5d2078926fde039`
