@@ -109,9 +109,10 @@ Details for every step, other distributions and UGREEN's own download: [docs/BUI
 - **kamicane** independently validated the `vrr-60hz` change on a 60 Hz-max display through an adapter on 07.00.69 (a
   different base firmware), confirmed 59.94 Hz works, and demonstrated reading the flash back over AUX - scripts and the
   07.00.69 analysis: https://github.com/kamicane/ch7218-60hz-vrr
-- **UGREEN** and **Chrontel** make the adapter and its firmware. This project is not endorsed by either company. If
-  either asks for something to be removed, it will be. UGREEN's support team have let me know they are not able to
-  provide their firmware.
+- **UGREEN** and **Chrontel** make the adapter and its firmware. This project is independent, not endorsed by either, and
+  would gladly collaborate with either. It ships only its own patches and tools - you build the firmware yourself from the
+  image already on your adapter - and redistributes none of UGREEN's or Chrontel's firmware. UGREEN's support team have
+  let me know they are not able to provide their firmware.
 - This was completed with significant and substantial amounts of AI usage, but also copious amounts of human
   curiosity, ingenuity, and troubleshooting. You have been warned.
 
