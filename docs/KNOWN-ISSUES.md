@@ -7,6 +7,9 @@
 - **Stuck HDMI clock after a live DSC off -> on change.** Recovered by clock-watch in about 6 s (tested on one TV
   through one receiver). Which everyday actions trigger it (refresh-rate change, HDR toggle, game mode switches) is not
   mapped yet. If the picture does not come back, unplug the HDMI cable at the adapter for ~5 s. Reports welcome.
+- **A few extra seconds to bring up DSC after a cold power-cycle or flash.** `sink-debounce` holds the pending clock
+  request and lets the link settle rather than racing, so DSC/picture can take a couple seconds longer to appear. This is
+  the trade that avoids the stuck clock above (clock-watch stays idle - no fault), not a regression.
 - **The FRL rate after a retrain can differ** (for example 4L6 at first link-up, 4L10 after a re-detect). Both work;
   higher rates need more cable headroom.
 - **"8b" with 4:2:2 on LG TVs** is a label only: the picture is 10 bit.

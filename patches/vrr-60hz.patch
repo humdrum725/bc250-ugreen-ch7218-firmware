@@ -1,4 +1,5 @@
 # vrr-60hz (base 07.00.54)
-# Stock enables HDMI VRR only when refresh > 60 Hz, so a 60 Hz output mode never got VRR. This makes it >= 60 Hz
-# (up to the sink's VRRmax). How 59.94 Hz is rounded is untested.
+# Stock enables HDMI VRR only when refresh > 60 Hz, so a 60 Hz output mode never got VRR. This makes it >= 59 Hz
+# (the CLR C; SUBB A,#59 borrows only below 59; up to the sink's VRRmax). 59.94 Hz confirmed working on hardware
+# (kamicane, on an 07.00.69 adapter: the refresh read 59 and 60 across reboots, VRR enabled in both).
 at 5a58 expect d3 94 3c put c3 94 3b

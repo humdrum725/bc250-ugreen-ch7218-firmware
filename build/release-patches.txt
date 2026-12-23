@@ -16,3 +16,4 @@ freesync-hdmi
 host-restart
 stream-retry
 clock-watch
+link-retry

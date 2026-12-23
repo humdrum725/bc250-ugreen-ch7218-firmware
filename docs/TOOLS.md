@@ -12,6 +12,7 @@ key-storage areas. Tools that use the adapter pause a running `ch7218-watch` sys
 | sim/run-all.sh | no | out/NAME.bin | temp files | - |
 | tools/ch7218-watch.py | yes (open only) | adapter state, kernel log, sysfs | its log dir; vendor unlock; resets one counter (0x5de7) | only with --recover |
 | tools/ch7218-report.py | yes | logs, EDID, sysfs, debugfs, adapter version | one report file | no |
+| tools/ch7218-dump.py | yes | adapter SPI flash over AUX (read-only) | nothing on the adapter; one .bin + .sha256 | - |
 | tools/ch7218-flash.py | yes | image, adapter version/link; with --guided: held Ctrl/Space/Escape | adapter flash (via UGREEN's updater) | yes |
 | tools/ch7218_grips.py | for --guided (root); stand-alone as your user | Steam Controller (2026) HID nodes | plays the voice clips on the controller grips | - |
 | tools/ch7218-dsc.py | yes | adapter | XRAM 0x5dec-0x5ded (lost at power-off) | yes (re-detect) |
@@ -47,6 +48,16 @@ To run it as a service, a unit like this works (adjust paths and user):
 Builds one text file for an issue: system, adapter version, connector/DSC state, the sink's EDID identity (no serial,
 no date), all event lines, the log window around the time you give, and your answers to five questions. Masks host
 name, user name, IP and MAC addresses. Read it before posting. See [REPORTING.md](REPORTING.md).
+
+## tools/ch7218-dump.py
+Reads the adapter's SPI firmware flash back over AUX, **read-only** (SPI fast-read `0x0B` through the controller the
+firmware exposes in XRAM page `0x0500`; method from `ch7218_fwu`'s `CH7218_FW_Read_Flash`, reported by an end user).
+`sudo python3 tools/ch7218-dump.py OUT.bin [--start 0 --length 0xF000 --verify]`; `--dry-run` prints the exact AUX
+sequence without touching hardware. Default range `0x0000-0xEFFF` (`0xF000-0xFFDF`, the per-unit area, is never read),
+so the image is **partial** (60 KB, not a 64 KB `.IMG`) - for inspecting and comparing firmware, **not for flashing**. To
+recover an adapter, flash a known-good stock `.IMG` with `ch7218_fwu` (it rewrites only `0x0000-0xEFFF` and preserves the
+per-unit area), not this dump. It never erases or writes the flash and never sets the fw2 switch (`0x2240`); it pauses `ch7218-watch` for
+the read. **Status: the read method is proven on one end user's adapter; not yet run on our own hardware.**
 
 ## tools/ch7218-flash.py
 Flash with checks and a guided power cycle. `--guided`: spoken instructions and held keys for a black screen (module

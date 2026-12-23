@@ -1,0 +1,85 @@
+# link-retry (base 07.00.54)
+# When FRL training gives up (6 rounds, about 36 s) stock leaves the link idle until something outside happens. Seen with an
+# AV receiver that shows another input: when it switches back it only gives a short pulse (0x2409 bits 1:0 = 0 for about
+# 0.4-0.7 s), stock does not train again, and the picture stays away until the PC re-detects or the cable is pulled.
+# This patch starts the stock training again (the same call the stock lock watchdog makes at 0x6614-0x6619):
+#  - about 1 s after such a pulse, and
+#  - without one after 5, 10, 20, then every 60 s.
+# Only in the exact "gave up" state: rounds 0x50c5 >= 6, training state 0x4a = 0, link not marked good (bit 0x3b = 0), an FRL
+# rate wanted (0x1f), sink connected (0x2051 bit 5) and ready (0x241b bit 7). A working link, TMDS mode, a sleeping display and a
+# running training never match. Runs every 32 main-loop ticks (about 0.25 s).
+# XRAM: 0x5dd1 retries started (saturates at ff; in the logger field tel5dd0), 0x5ddc time left, 0x5ddb bits 1:0 step, bit 7 pulse seen
+hook 0293 expect 12 27 80 put 12 73 20                # slow main-loop slot -> lr
+asm 7320 <<
+        lcall 0x2780            ; the replaced stock call, first
+        jb   0x3b,lr_clr        ; link good
+        mov  a,0x1f
+        jz   lr_clr             ; no FRL link wanted (TMDS, stream off, sink gone)
+        mov  a,0x4a
+        jnz  lr_ret             ; training is running
+        mov  dptr,#0x50c5
+        movx a,@dptr
+        clr  c
+        subb a,#0x06
+        jc   lr_ret             ; not given up
+        mov  dptr,#0x2051
+        movx a,@dptr
+        jnb  0xe5,lr_ret        ; sink not connected
+        mov  dptr,#0x2409
+        movx a,@dptr
+        anl  a,#0x03
+        jnz  lr_up
+        mov  dptr,#0x5ddb       ; pulse: remember it
+        movx a,@dptr
+        orl  a,#0x80
+        movx @dptr,a
+        ret
+lr_up:  mov  dptr,#0x241b
+        movx a,@dptr
+        jnb  0xe7,lr_ret        ; sink not ready yet: wait
+        mov  dptr,#0x5ddb
+        movx a,@dptr
+        jnb  0xe7,lr_t
+        clr  a                  ; back after a pulse: start over, first try in 1 s
+        movx @dptr,a
+        mov  dptr,#0x5ddc
+        mov  a,#0x04
+        movx @dptr,a
+        ret
+lr_t:   mov  dptr,#0x5ddc
+        movx a,@dptr
+        jz   lr_arm
+        dec  a
+        movx @dptr,a
+        jnz  lr_ret
+        mov  dptr,#0x5dd1       ; time is up: count and train
+        movx a,@dptr
+        inc  a
+        jz   lr_go
+        movx @dptr,a
+lr_go:  mov  dptr,#0x50c5
+        clr  a
+        movx @dptr,a
+        ljmp 0x65e3             ; stock training entry (returns to the main loop)
+lr_arm: mov  dptr,#0x5ddb       ; just gave up: wait for this step, next one longer
+        movx a,@dptr
+        anl  a,#0x03
+        mov  r7,a
+        cjne a,#0x03,lr_nx
+        sjmp lr_tb
+lr_nx:  inc  a
+        movx @dptr,a
+lr_tb:  mov  a,r7
+        mov  dptr,#lr_tab
+        movc a,@a+dptr
+        mov  dptr,#0x5ddc
+        movx @dptr,a
+        ret
+lr_clr: clr  a
+        mov  dptr,#0x5ddc
+        movx @dptr,a
+        mov  dptr,#0x5ddb
+        movx @dptr,a
+lr_ret: ret
+lr_tab: .db  20,40,80,240       ; x 0.25 s
+>>

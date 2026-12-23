@@ -80,8 +80,10 @@ into a 54 image, and none is needed: the 54 image is UGREEN's public download.
 - **Adapter answers but no picture:** reflash stock (the adapter must still answer on AUX; the wrapper checks that).
 - **Adapter does not answer at all:** it cannot be reflashed over AUX. Try another power cycle, another port and cable.
   No recovery path without AUX is known yet.
-- The adapter's flash cannot be read back over AUX, so there is no "backup" of what is on it: the stock image is the
-  backup.
+- The adapter's flash **can** be read back over AUX (read-only) with `tools/ch7218-dump.py` - SPI fast-read `0x0B`
+  through the controller the firmware exposes; UGREEN's updater uses the same read for its verify step. It returns a
+  PARTIAL image (`0x0000-0xEFFF`; the per-unit area above is skipped) for inspection/comparison, not a flashable backup.
+  The stock 07.00.54 IMG remains the recovery image to flash.
 
 ## Guided mode: works with a black screen (`--guided`)
 

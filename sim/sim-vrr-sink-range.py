@@ -3,8 +3,8 @@ import subprocess, sys, re, os
 img = sys.argv[1]; H = os.path.dirname(os.path.abspath(__file__))
 CASES = [  # name, strap IRAM20, 5075 VRRmin, 5076, 5077, expect VRR advertised
     ('G90XF 48-165, strap set', 0x10, 0x30, 0x00, 0xa5, True),
-    ('no VRR in EDID, strap set', 0x10, 0x00, 0x00, 0x00, False),
-    ('VRRmin 0 but max 165', 0x10, 0x00, 0x00, 0xa5, False),
+    ('no HF block (AMD-VSDB-only, all zero) -> stock fallback', 0x10, 0x00, 0x00, 0x00, True),
+    ('VRRmin 0 with max set (any VRRmin 0) -> stock fallback', 0x10, 0x00, 0x00, 0xa5, True),
     ('48-59 (max < 60)', 0x10, 0x30, 0x00, 0x3b, False),
     ('48-60 (max = 60)', 0x10, 0x30, 0x00, 0x3c, True),
     ('40-256 (10-bit max)', 0x10, 0x28, 0x40, 0x00, True),

@@ -1,6 +1,13 @@
 # vrr-sink-range (base 07.00.54)
-# Only advertise VRR to the GPU when the HDMI sink's EDID has a usable VRR range (HF-VSDB VRRmin > 0, VRRmax >= 60).
+# Advertise VRR to the GPU only when the HDMI sink's EDID VRR range is usable (HF-VSDB VRRmin > 0, VRRmax >= 60).
+# If the sink has no usable HF-VSDB VRRmin (the range reads empty, e.g. FreeSync only via the AMD VSDB), fall back to
+# stock behaviour (advertise when the strap is set) so those displays don't lose the VRR they get on stock 07.00.54.
 # Also clears a stale range at the start of every EDID read, so a sink swap can't inherit the previous sink's range.
+# Design note: the VRRmin==0 fallback is deliberately coarse - ANY VRRmin==0 falls back to stock, not only a truly-empty
+# HF block. A precise variant (fall back only when the whole range is zero, still gating a malformed VRRmin=0-with-max
+# range) was written and simulated but overflowed this patch's free-space slot into the next patch's block, so the coarse
+# form was chosen; it matches stock for that rare malformed case anyway. To revisit: relocate this patch's injected code
+# to a larger slot, then use the all-zero check.
 hook 2b05 expect 20 04 03 put 02 6e 80     # base 0x007: JB 0x04 -> b07
 hook 2ec8 expect 30 04 25 put 02 6e 83     # ext 0x2207
 hook 2ed5 expect 30 04 04 put 02 6e 86     # ext 0x2210
@@ -28,10 +35,10 @@ x14:    lcall gate
         jc   x14y
         ljmp 0x2eec             ; R7 = 00
 x14y:   ljmp 0x2ee8             ; R7 = 15
-gate:   jnb  0x04,g_no          ; CY = 1: strap set and sink range usable. Uses A, DPTR (reloaded by the stock code after).
-        mov  dptr,#0x5075
+gate:   jnb  0x04,g_no          ; CY=1 = advertise. Needs the strap (0x04). Uses A, DPTR (reloaded by stock after).
+        mov  dptr,#0x5075       ; VRRmin
         movx a,@dptr
-        jz   g_no
+        jz   g_yes              ; no usable HF VRRmin (empty range) -> trust the strap (stock); keeps AMD-VSDB-only displays
         inc  dptr
         movx a,@dptr
         anl  a,#0xc0

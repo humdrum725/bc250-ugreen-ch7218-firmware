@@ -12,8 +12,9 @@ Every new release goes through all of these before it is tagged:
 
 1. Patch changes: each changed patch has its simulator updated and `sh sim/run-all.sh` passes.
 2. `build/release-patches.txt` lists the new set; build with `--release N` (N = previous + 1, never 54 or higher).
-3. Hardware test on a real adapter, top to bottom as a user would: from UGREEN stock, from MastaG's modified 54, and
-   from the previous release (build, flash with the wrapper, power cycle, link check, picture).
+3. Hardware test on a real adapter, top to bottom as a user would: from UGREEN stock and from the previous release
+   (the two realistic upgrade paths - build, flash with the wrapper, power cycle, link check, picture). The
+   MastaG-modified-54 round is optional; flashes have been reliable, so from-stock + previous-release is the standard set.
 4. `tools/ch7218-flash.py`: add the new image's SHA-256 to `KNOWN` and keep every older release in it, so people can
    still flash or recognize them.
 5. This file: a new section with the base, the patch list, what changed, and the image SHA-256.
@@ -35,6 +36,20 @@ teardown runs, which keeps the request and retrains the link at a rate chosen fo
 field `keep5dff`). This fixes a stuck clock ("no signal") after a live DSC off -> on change, seen through an AV receiver.
 Image SHA-256 (`build.py --release 2`):
 `ab8b46566343a4601a821cd64e729807b5124332582421d9834f38eb4d48e769`
+
+## 07.00.03
+Base UGREEN 07.00.54. Adds one patch to the 07.00.02 set and revises one:
+- **link-retry** (new): after FRL training gives up (6 rounds), restart it - about 1 s after a short re-connect pulse
+  (e.g. an AV receiver switching back to this input), otherwise at 5/10/20 then every 60 s - so the picture returns
+  without a PC re-detect. Only in the exact gave-up state; a working link, TMDS, a sleeping sink or a running train never
+  match (counter 0x5dd1 / logger field `tel5dd0`).
+- **vrr-sink-range** (revised): when the sink has no usable HF-VSDB range (VRRmin == 0, e.g. FreeSync only via the AMD
+  VSDB), fall back to stock behaviour (advertise when the strap is set) instead of gating VRR off - so AMD-VSDB-only
+  displays keep the VRR they get on stock 07.00.54.
+Image SHA-256 (`build.py --release 3`):
+`16ca51f5a0c7c5ef71769a573f7da65c752fa811a1bd6762e5d2078926fde039`
+Hardware-validated: link-retry (an AV-receiver input-switch), vrr-sink-range (an AMD-VSDB-only display), the
+sink-debounce stuck-clock fix (carried from release 2), and flashing from stock and from release 2.
 
 Note: because the sink-debounce patch changed, building `--release 1` from this tree no longer reproduces 07.00.01. To
 rebuild an earlier release, check out its tag (e.g. `v07.00.01`), which carries that release's patch sources. Each tag

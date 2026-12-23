@@ -104,6 +104,11 @@ Details for every step, other distributions and UGREEN's own download: [docs/BUI
   bandwidth and DSC. My tests agree with its point that the TV's DSC support matters.
 - The UGREEN tool zip attached to Bazzite issue [#4532, "VRR doesn't work when using a UGREEN DisplayPort-to-HDMI
   cable"](https://github.com/ublue-os/bazzite/issues/4532) was my first copy of UGREEN's update package.
+- **Cralant** tested this firmware on a different-design CH7218 DP-to-HDMI adapter (flashing UGREEN stock 07.00.54, then
+  this project's image) - the first confirmation it runs beyond my own units.
+- **kamicane** independently validated the `vrr-60hz` change on a 60 Hz-max display through an adapter on 07.00.69 (a
+  different base firmware), confirmed 59.94 Hz works, and demonstrated reading the flash back over AUX - scripts and the
+  07.00.69 analysis: https://github.com/kamicane/ch7218-60hz-vrr
 - **UGREEN** and **Chrontel** make the adapter and its firmware. This project is not endorsed by either company. If
   either asks for something to be removed, it will be. I am waiting for UGREEN's reply about providing their tool
   publicly.
