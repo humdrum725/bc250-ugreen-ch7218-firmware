@@ -32,6 +32,10 @@ On stock firmware the fields my patches add read 0.
 | rx241b | 1 | sink receiver status (ef = normal) |
 | edid5063 | 1 | EDID state |
 | vrr5075 | 3 | sink VRR range from its EDID |
+| st2056 | 1 | DSC decoder status: bit 0 = the error the PC sees as DPCD `0x20F` = `04`, bit 1 = the error the firmware resets by itself |
+| rng205f | 1 | value the firmware compares with `0x8c` to decide on a DSC decoder reset |
+| dsc50a1 | 7 | counters `0x50a1`-`0x50a7`; on 07.00.54: `50a1`/`50a7` resets at stream start, `50a2` resets for bit 1, `50a3` resets for `0x205f` |
+| r22d1 | 1 | DSC decoder reset control (bits 1-2). A reset is much shorter than the 0.3 s between samples, so it usually won't show here; use the `dsc50a1` counters to see that one happened |
 | ctl2290 | 1 | HDMI transmitter control |
 | deb5de0 | 25 | 0x5de0-0x5df8: sink-debounce, retrain-guard, watchdog-recheck, dsc-pps-wait, slow-keepalive, avr-receiver and rs-error-log counters (byte map below) |
 | ls5df9 | 6 | link-state-log: FRL state, FRL rate, skip flag, attempts, call counter, gate |
