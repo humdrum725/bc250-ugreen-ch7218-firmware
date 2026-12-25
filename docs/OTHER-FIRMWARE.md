@@ -39,8 +39,9 @@ Vendors may replace files on their pages; the hashes tell you whether you have t
   written from scratch.
 - **VRR gates:** several USB-C builds only enable VRR for specific GPUs (checked by chip ID), and some versions dropped
   the TMDS watchdog countdown that `tmds-watchdog-off` removes. 07.00.54 has no GPU check.
-- **DSC capability bug:** the DPCD 0x060 read-back problem that `dsc-cap-read-fix` addresses exists only in 07.00.54 and
-  07.00.69, not in the USB-C builds.
+- **DSC capability bug:** the DPCD 0x060 read-back problem that `dsc-cap-read-fix` addresses is not only in 07.00.54 and
+  07.00.69: older USB-C builds have it too (corrected; list in
+  [research/PATCHES-VS-CHRONTEL.md](../research/PATCHES-VS-CHRONTEL.md)). Newer ones do not.
 - **DSC PPS wait:** all versions have the same wait that `dsc-pps-wait` changes.
 
 ## Ghidra arguments

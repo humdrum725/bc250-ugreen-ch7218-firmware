@@ -36,6 +36,7 @@ UGREEN models 85564 / 85596), built against UGREEN's firmware **07.00.54**.
 | `tools/` | logger, report bundle, flash wrapper, DSC switch and test, unstick |
 | `ghidra/` | scripts to disassemble/decompile the stock firmware yourself |
 | `docs/` | how everything works |
+| `research/` | what every function in the stock firmware does, in my own words, and what I found about DSC, 07.00.69 and other versions |
 
 **Not in here:** no UGREEN/Chrontel firmware, no ready-built images, no listings or decompiled vendor code, and no
 flasher. You download UGREEN's image yourself (link and SHA-256 in [docs/BUILDING.md](docs/BUILDING.md)), and the
@@ -87,6 +88,7 @@ Details for every step, other distributions and UGREEN's own download: [docs/BUI
 - [docs/CHECK-YOUR-LINK.md](docs/CHECK-YOUR-LINK.md): see what the TV actually receives
 - [docs/DECOMPILE.md](docs/DECOMPILE.md): do the disassembly/decompilation yourself
 - [docs/OTHER-FIRMWARE.md](docs/OTHER-FIRMWARE.md): the other firmware I compared, where it comes from (never flash it)
+- [research/README.md](research/README.md): inside the CH7218 firmware: function and register tables for 27 versions
 - [docs/KNOWN-ISSUES.md](docs/KNOWN-ISSUES.md)
 - [docs/RELEASES.md](docs/RELEASES.md): release numbers and changelog
 
