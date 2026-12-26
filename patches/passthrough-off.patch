@@ -1,0 +1,21 @@
+# passthrough-off (base 07.00.54)
+# A new uncompressed signal that starts while DSC pass-through is still on: run the stock "signal ended" cleanup (0x254b)
+# first. Stock turns pass-through off only when the signal ends (0x25f5). When a DSC signal is replaced by an
+# uncompressed one without that event, the adapter keeps passing the picture on as DSC and the display stays black.
+# Signals that start with DSC on (0x2252 bit 6) are left alone. Counter 0x5da4, saturates at ff.
+hook 258f expect 12 24 fc put 12 78 70                 # signal start, lcall 0x24fc -> po
+asm 7870 <<
+        mov  dptr,#0x22f4       ; pass-through on?
+        movx a,@dptr
+        jnb  acc.0,po_x
+        mov  dptr,#0x2252       ; DSC on (source wrote DPCD 0x160)?
+        movx a,@dptr
+        jb   acc.6,po_x
+        mov  dptr,#0x5da4
+        movx a,@dptr
+        inc  a
+        jz   po_c
+        movx @dptr,a
+po_c:   lcall 0x254b            ; stock cleanup of an ended signal
+po_x:   ljmp 0x24fc             ; stock call, returns to 0x2592
+>>

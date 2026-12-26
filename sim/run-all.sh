@@ -5,7 +5,7 @@
 # A simulator run on an image WITHOUT its patch fails on purpose (that shows the test really checks the patch).
 B=${1:?usage: run-all.sh out/NAME.bin}; D=$(dirname "$0"); T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 A="avr-receiver link-state-log rs-error-log guards host-restart stream-retry clock-watch clock-request link-retry"
-S="sink-debounce vrr-sink-range link-counters freesync-hdmi freesync-hdmi-dv dsc-peak-no-reset edid-refresh edid-refresh--p4 edid-refresh--p4more"
+S="sink-debounce vrr-sink-range link-counters freesync-hdmi freesync-hdmi-dv dsc-peak-no-reset edid-refresh edid-refresh--p4 edid-refresh--p4more passthrough-off"
 for s in $A; do python3 -I "$D/sim-$s.py" "$B" 54 > "$T/$s" 2>&1 & done
 for s in $S; do
   x=; f=$s; case $s in freesync-hdmi) x=--dv;; edid-refresh--*) f=edid-refresh; x=${s#edid-refresh};; esac

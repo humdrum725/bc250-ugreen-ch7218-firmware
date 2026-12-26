@@ -19,3 +19,4 @@ dsc-peak-no-reset
 keepalive-1s-ddc
 vrr-low-limit
 edid-refresh
+passthrough-off

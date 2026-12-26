@@ -58,13 +58,15 @@ reproduces its own listed SHA-256.
 ## 07.00.04
 Base UGREEN 07.00.54. Patches: tmds-watchdog-off version dsc-cap-read-fix link-counters vrr-sink-range sink-debounce
 retrain-guard watchdog-recheck avr-receiver rs-error-log link-state-log dsc-pps-wait freesync-hdmi-dv host-restart
-stream-retry clock-watch link-retry dsc-peak-no-reset keepalive-1s-ddc vrr-low-limit edid-refresh.
+stream-retry clock-watch link-retry dsc-peak-no-reset keepalive-1s-ddc vrr-low-limit edid-refresh passthrough-off.
 - **freesync-hdmi-dv** (replaces freesync-hdmi): the Dolby Vision label passes. 07.00.01 to 07.00.03 block it on AMD graphics.
 - **edid-refresh** (new): no more getting stuck on a receiver's 1080p list or the adapter's built-in list.
+- **passthrough-off** (new): no more black screen when a compressed signal (4K120) is replaced by an uncompressed one
+  (4K60) without a gap in between. Stock firmware has the same fault.
 - **dsc-peak-no-reset** (new): no decoder reset, and no black flash, without an error.
 - **keepalive-1s-ddc** (replaces slow-keepalive) and **vrr-low-limit** (replaces vrr-60hz).
 Image SHA-256 (`build.py --release 4`):
-`2e8f5b467c085a27b9d2d2876d144e00ecb8d0474faedf586279eab8fd5e9718`
-Tested on hardware as test build 07.00.53, which differs only in the version byte and the checksum: Dolby Vision profile 8.1 at 4K60
+`432014a4bf608aa1f7aef2238878e12509c8f8f1bfdd586db84625f00f8187cb`
+Tested on hardware as test build 07.00.53, which has everything except passthrough-off (that one: simulator only so far): Dolby Vision profile 8.1 at 4K60
 with DD+ Atmos (Kodi, LG B4 behind a Denon AVR-S760H), a TV switched off and on behind the receiver, and 4K120 HDR with DSC.
 Not tested on hardware: VRR below 60 Hz. The flash was from test build 07.00.45, not from stock or release 3.
