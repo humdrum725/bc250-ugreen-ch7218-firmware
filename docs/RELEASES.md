@@ -77,4 +77,5 @@ Tested on hardware as test build 07.00.53 (everything except passthrough-off) an
 the version byte and the checksum). With 07.00.53, setting the pass-through bits by hand during a normal 4K60 picture made the TV
 lose it within 2 s. With 07.00.52, a new 4K60 signal with those bits set was cleaned up and shown, 5 of 5 times. On 07.00.53: Dolby Vision profile 8.1 at 4K60
 with DD+ Atmos (Kodi, LG B4 behind a Denon AVR-S760H), a TV switched off and on behind the receiver, and 4K120 HDR with DSC.
-Not tested on hardware: VRR below 60 Hz. The flash was from test build 07.00.45, not from stock or release 3.
+Dolby Vision also needs a kernel patch and a player: see [the README](../README.md#dolby-vision).
+Not tested on hardware: vrr-low-limit (50 Hz signals). The flash was from test build 07.00.45, not from stock or release 3.

@@ -28,9 +28,15 @@ UGREEN models 85564 / 85596), built against UGREEN's firmware **07.00.54**.
 
 ## Dolby Vision
 
-Releases 07.00.01 to 07.00.03 block the label that switches a TV to Dolby Vision on AMD graphics. **Release 07.00.04 lets it
-through.** If you stay on an older release, `sudo python3 tools/ch7218-dv-label.py` does the same while it runs. You also need
-a kernel and a player that send Dolby Vision; see the [release notes](docs/RELEASES.md).
+It takes three parts, and all three have to be there:
+
+| Part | What it does | Where |
+|---|---|---|
+| This firmware, **07.00.04** or newer | passes the Dolby Vision packet on to the TV. 07.00.01 to 07.00.03 block it on AMD graphics | [docs/RELEASES.md](docs/RELEASES.md) |
+| A kernel with the Dolby Vision patch, started with `amdgpu.dv_pcon=1` | sends the packet to the adapter and leaves the picture unchanged | [KERNEL PR], for MastaG's kernel |
+| A player that prepares the Dolby Vision picture | Kodi with CroqueMr's Dolby Vision work | [KODI REPO] |
+
+If you stay on an older release, `sudo python3 tools/ch7218-dv-label.py` lets the packet through while it runs.
 
 ## What is in here
 
@@ -108,6 +114,7 @@ Details for every step, other distributions and UGREEN's own download: [docs/BUI
   (#40)](https://github.com/MastaG/linux-cachyos-bc250/issues/40), led to the `dsc-pps-wait` patch.
 - Related kernel change: [opt-in 10-bit 4K60 through a DP-to-HDMI FRL converter
   (#41)](https://github.com/MastaG/linux-cachyos-bc250/pull/41), my pull request to MastaG's kernel.
+- Dolby Vision: the kernel patch builds on work by CroqueMr and Bryan Hoban (dangerouslaser); see [KERNEL PR].
 - A r/Bazzite post, ["My theory re: UGREEN adapter
   issues"](https://www.reddit.com/r/Bazzite/comments/1qdauwk/my_theory_re_ugreen_adapter_issues/), got me testing
   bandwidth and DSC. My tests agree with its point that the TV's DSC support matters.

@@ -18,6 +18,7 @@ key-storage areas. Tools that use the adapter pause a running `ch7218-watch` sys
 | tools/ch7218-dsc.py | yes | adapter | XRAM 0x5dec-0x5ded (lost at power-off) | yes (re-detect) |
 | tools/ch7218-dsc-test.py | yes | adapter | amdgpu debugfs dsc_clock_en | yes, twice |
 | tools/ch7218-unstick.py | yes | adapter | XRAM 0x5020 or 0x5dc8-0x5dc9 | yes (re-detect) |
+| tools/ch7218-dv-label.py | yes | adapter packet type (0x2253) | sets it to Dolby Vision / HDR10+ while it runs; only for 07.00.01 to 07.00.03 | no |
 | ghidra/extract-code.py | no | stock image | a .bin | - |
 
 ## build/build.py
