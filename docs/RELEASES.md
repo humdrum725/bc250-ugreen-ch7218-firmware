@@ -63,11 +63,13 @@ stream-retry clock-watch link-retry dsc-peak-no-reset keepalive-1s-ddc vrr-low-l
 - **edid-refresh** (new): no more getting stuck on a receiver's 1080p list or the adapter's built-in list.
 - **passthrough-off** (new): DSC pass-through no longer stays on when a compressed signal (4K120) is replaced by an
   uncompressed one (4K60) without a gap in between. I saw that state twice in my logs, once with a black TV. The stock
-  code does the same. Simulated only so far.
+  code does the same.
 - **dsc-peak-no-reset** (new): no decoder reset, and no black flash, without an error.
 - **keepalive-1s-ddc** (replaces slow-keepalive) and **vrr-low-limit** (replaces vrr-60hz).
 Image SHA-256 (`build.py --release 4`):
 `432014a4bf608aa1f7aef2238878e12509c8f8f1bfdd586db84625f00f8187cb`
-Tested on hardware as test build 07.00.53, which has everything except passthrough-off (that one: simulator only so far): Dolby Vision profile 8.1 at 4K60
+Tested on hardware as test build 07.00.53 (everything except passthrough-off) and 07.00.52 (the same as this release apart from
+the version byte and the checksum). With 07.00.53, setting the pass-through bits by hand during a normal 4K60 picture made the TV
+lose it within 2 s. With 07.00.52, a new 4K60 signal with those bits set was cleaned up and shown, 5 of 5 times. On 07.00.53: Dolby Vision profile 8.1 at 4K60
 with DD+ Atmos (Kodi, LG B4 behind a Denon AVR-S760H), a TV switched off and on behind the receiver, and 4K120 HDR with DSC.
 Not tested on hardware: VRR below 60 Hz. The flash was from test build 07.00.45, not from stock or release 3.
