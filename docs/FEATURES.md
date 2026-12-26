@@ -15,7 +15,7 @@ Test status uses these words:
 | tmds-watchdog-off | MastaG's one-byte edit: the TMDS/SCDC watchdog no longer counts down (fixes black picture after equipment was off) | hardware (MastaG's tests, and mine) |
 | version | release number in the version byte, shown as 07.00.NN (below stock 54 on purpose) | hardware |
 | dsc-cap-read-fix | DSC capability (DPCD 0x060) no longer reads back 0 after a flag is set, so the GPU keeps DSC across re-detects | hardware |
-| vrr-low-limit | HDMI VRR from the lowest rate the display names in its EDID (stock: only above 60 Hz). Replaces vrr-60hz, which started at 59 Hz | simulated; not tested on a display below 60 Hz |
+| vrr-low-limit | HDMI VRR from the lowest rate the display names in its EDID (stock: only above 60 Hz). Replaces vrr-60hz, which started at 59 Hz | hardware: LG B4 (lowest rate 40 Hz) behind a Denon receiver, 4K at 50 Hz: the TV shows VRR and a changing rate |
 | link-counters | logger counters: locked/lost polls, retrains, link-ups | hardware (logging) |
 | vrr-sink-range | advertise VRR to the GPU only when the HDMI sink's EDID has a VRR range; clears a stale range on each EDID read | simulated; running (LG: VRR 40-120 Hz) |
 | sink-debounce | ignore short "receiver ready" blips instead of tearing the link down | hardware: Samsung G90XF (fewer black flashes); the blips themselves still happen, see KNOWN-ISSUES |
