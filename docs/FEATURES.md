@@ -33,7 +33,7 @@ Test status uses these words:
 | link-retry | restart FRL training after it gave up, so the picture returns without a re-detect by the PC | hardware: an AV receiver's input switch |
 | dsc-peak-no-reset | no DSC decoder reset when only a peak value is high and no error is set. Each of those resets is a short black flash on some monitors | hardware: Samsung G90XF, 32 hours at 4K120 without a flash |
 | edid-refresh | read the display's mode list again after a short signal drop, and reconnect the PC only if it changed. While the built-in list is in use, keep asking the display for its own | hardware: with the TV off, a Denon receiver offered 1080p only; after the TV came back the adapter read the new list and 4K120 returned |
-| passthrough-off | when an uncompressed signal starts and DSC pass-through is still on from the signal before, run the stock "signal ended" cleanup first | simulator with the register values of a logged black screen (LG B4, 120 Hz with DSC to 60 Hz without, 2 min 49 s black). Not yet seen to fire on hardware |
+| passthrough-off | when an uncompressed signal starts and DSC pass-through is still on from the signal before, run the stock "signal ended" cleanup first | simulator with the register values of a logged black screen (LG B4, 120 Hz with DSC to 60 Hz without, the TV had no picture). The TV stayed black for 37 s after that state ended, which this does not explain. Not yet seen to fire on hardware |
 
 ## The stuck HDMI clock (what clock-watch fixes)
 

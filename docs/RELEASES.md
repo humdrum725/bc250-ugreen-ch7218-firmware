@@ -61,8 +61,9 @@ retrain-guard watchdog-recheck avr-receiver rs-error-log link-state-log dsc-pps-
 stream-retry clock-watch link-retry dsc-peak-no-reset keepalive-1s-ddc vrr-low-limit edid-refresh passthrough-off.
 - **freesync-hdmi-dv** (replaces freesync-hdmi): the Dolby Vision label passes. 07.00.01 to 07.00.03 block it on AMD graphics.
 - **edid-refresh** (new): no more getting stuck on a receiver's 1080p list or the adapter's built-in list.
-- **passthrough-off** (new): no more black screen when a compressed signal (4K120) is replaced by an uncompressed one
-  (4K60) without a gap in between. Stock firmware has the same fault.
+- **passthrough-off** (new): DSC pass-through no longer stays on when a compressed signal (4K120) is replaced by an
+  uncompressed one (4K60) without a gap in between. I saw that state twice in my logs, once with a black TV. The stock
+  code does the same. Simulated only so far.
 - **dsc-peak-no-reset** (new): no decoder reset, and no black flash, without an error.
 - **keepalive-1s-ddc** (replaces slow-keepalive) and **vrr-low-limit** (replaces vrr-60hz).
 Image SHA-256 (`build.py --release 4`):

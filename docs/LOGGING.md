@@ -41,7 +41,7 @@ On stock firmware the fields my patches add read 0.
 | dv5ddf | 1 | freesync-hdmi-dv: checks in a row with VRR and without a vendor packet (24 = switch to FreeSync) |
 | er5da0 | 4 | edid-refresh: row offset, fingerprint of the reading so far (2 bytes), rows that timed out |
 | er5db0 | 11 | edid-refresh: timer, passes left, flags, tries, fingerprint of the list in use (4 bytes), hold-off, short drops seen, reconnects |
-| po5da4 | 1 | passthrough-off: uncompressed signals that started with DSC pass-through still on (each one was a black screen before) |
+| po5da4 | 1 | passthrough-off: uncompressed signals that started with DSC pass-through still on |
 | ctl2290 | 1 | HDMI transmitter control |
 | deb5de0 | 25 | 0x5de0-0x5df8: sink-debounce, retrain-guard, watchdog-recheck, dsc-pps-wait, keepalive-1s-ddc, avr-receiver and rs-error-log counters (byte map below) |
 | ls5df9 | 6 | link-state-log: FRL state, FRL rate, skip flag, attempts, call counter, gate |
