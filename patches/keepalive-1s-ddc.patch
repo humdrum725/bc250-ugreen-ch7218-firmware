@@ -1,4 +1,4 @@
-# keepalive-1s-ddc (keepalive-1s with a guard for monitor control; base 07.00.54), takes the place of slow-keepalive -- PROTOTYPE, simulated only
+# keepalive-1s-ddc (keepalive-1s with a guard for monitor control; base 07.00.54), takes the place of slow-keepalive. In 07.00.04, simulated and running on hardware
 # After the stock link check window (16 checks), keep checking once a second for as long as the link is up, as Chrontel's newest
 # dock firmware does (09.08.62, 09.08.65, 09.09.81, 09.09.85). slow-keepalive did it every 8 s. A lost lock is still confirmed by
 # watchdog-recheck before anything retrains, and stock turns the check off (flag 0x3b) while a training runs.

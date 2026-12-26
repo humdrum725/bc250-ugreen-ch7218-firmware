@@ -1,4 +1,4 @@
-# freesync-hdmi-dv (base 07.00.54), takes the place of freesync-hdmi -- PROTOTYPE, simulated only
+# freesync-hdmi-dv (base 07.00.54), takes the place of freesync-hdmi. In 07.00.04, tested on hardware
 # freesync-hdmi told the receiver at every picture start of an AMD source to pick up packet type 0x83 (FreeSync). The receiver picks up
 # one type only, so vendor packets (type 0x81: the Dolby Vision label, HDR10+) never reached the display. Proven on hardware 2026-12-25:
 # with 0x81 written to 0x2253 by hand an LG B4 switched to Dolby Vision.

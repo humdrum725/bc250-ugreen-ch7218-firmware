@@ -59,14 +59,18 @@ reproduces its own listed SHA-256.
 Base UGREEN 07.00.54. Patches: tmds-watchdog-off version dsc-cap-read-fix link-counters vrr-sink-range sink-debounce
 retrain-guard watchdog-recheck avr-receiver rs-error-log link-state-log dsc-pps-wait freesync-hdmi-dv host-restart
 stream-retry clock-watch link-retry dsc-peak-no-reset keepalive-1s-ddc vrr-low-limit edid-refresh passthrough-off.
-- **freesync-hdmi-dv** (replaces freesync-hdmi): the Dolby Vision label passes. 07.00.01 to 07.00.03 block it on AMD graphics.
-- **edid-refresh** (new): no more getting stuck on a receiver's 1080p list or the adapter's built-in list.
-- **passthrough-off** (new): DSC pass-through no longer stays on when a compressed signal (4K120) is replaced by an
-  uncompressed one (4K60) without a gap in between. I saw that state twice in my logs, once with a black TV. The stock
-  code does the same.
-- **dsc-peak-no-reset** (new): no decoder reset, and no black flash, without an error.
-- **keepalive-1s-ddc** (replaces slow-keepalive) and **vrr-low-limit** (replaces vrr-60hz).
-- **Flash tool:** `--release` builds and flashes in one step, from any earlier firmware. Adapters on 07.00.69 need no extra option.
+
+| Patch | Fixes | Source of the problem |
+|---|---|---|
+| freesync-hdmi-dv (replaces freesync-hdmi) | the TV never switched to Dolby Vision on AMD graphics | my freesync-hdmi in 07.00.01 to 07.00.03 took the only packet slot |
+| passthrough-off (new) | black screen when 4K120 with DSC is replaced by 4K60 without a gap | stock: DSC pass-through goes off only when the old signal ends |
+| edid-refresh (new) | stuck on a receiver's 1080p list or the adapter's built-in list | stock: display drops under about 1.1 s are ignored |
+| dsc-peak-no-reset (new) | short black flashes at 4K120 | stock: DSC decoder reset on a high level without an error |
+| keepalive-1s-ddc (replaces slow-keepalive) | a lost link was noticed late | stock stops checking; my slow-keepalive checked every 8 s |
+| vrr-low-limit (replaces vrr-60hz) | no VRR below 59 Hz | stock: above 60 Hz only; my vrr-60hz: fixed 59 Hz |
+
+**Flash tool:** `--release` builds and flashes in one step, from any earlier firmware. Adapters on 07.00.69 need no extra option.
+
 Image SHA-256 (`build.py --release 4`):
 `432014a4bf608aa1f7aef2238878e12509c8f8f1bfdd586db84625f00f8187cb`
 Tested on hardware as test build 07.00.53 (everything except passthrough-off) and 07.00.52 (the same as this release apart from

@@ -1,4 +1,4 @@
-# edid-refresh (base 07.00.54), takes the place of fallback-retry -- PROTOTYPE, simulated only
+# edid-refresh (base 07.00.54), takes the place of fallback-retry. In 07.00.04, tested on hardware
 # Part 1 = fallback-retry unchanged (built-in list in use, display answers again). Part 2 is new:
 # After a display drop of less than about 1.1 s stock keeps the old EDID (0x1df0: "ready" still set -> no read). HDMI devices use such a
 # drop to say that their EDID changed. Seen 2026-12-25: TV restarted behind a receiver, computer stuck at the receiver's own 1080p list.

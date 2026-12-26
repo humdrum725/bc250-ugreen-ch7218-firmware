@@ -1,4 +1,4 @@
-# dsc-peak-no-reset (base 07.00.54) -- PROTOTYPE, simulated only, never run on hardware
+# dsc-peak-no-reset (base 07.00.54). In 07.00.04, tested on hardware
 # While DSC runs, stock resets its DSC decoder when the peak value 0x205f is above 0x8c, also when the decoder reports no error.
 # Each reset makes the display drop out for about 0.4 s (black flash; measured on one monitor 2026-12-23), and the value can climb again
 # at once, which gives a burst of flashes. This patch skips that reset while both error bits of 0x2056 are clear.

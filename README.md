@@ -22,7 +22,7 @@ UGREEN models 85564 / 85596), built against UGREEN's firmware **07.00.54**.
 - What has been tested, and on what, is listed per feature in [docs/FEATURES.md](docs/FEATURES.md). Known problems
   and open questions are in [docs/KNOWN-ISSUES.md](docs/KNOWN-ISSUES.md).
 - Test hardware: three adapters bought from Amazon at around the same time. All of them came with 07.00.54 from the
-  factory. Adapters that came with 07.00.69 work too: that has been confirmed with release 3.
+  factory. An adapter that came with 07.00.69 has run release 3, so those work too.
   Displays: an LG OLED TV (direct and through a Denon AVR-S760H receiver) and a Samsung G90XF monitor.
 - Your logs help: see [docs/REPORTING.md](docs/REPORTING.md).
 
