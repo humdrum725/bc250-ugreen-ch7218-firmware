@@ -36,8 +36,13 @@ On stock firmware the fields my patches add read 0.
 | rng205f | 1 | value the firmware compares with `0x8c` to decide on a DSC decoder reset |
 | dsc50a1 | 7 | counters `0x50a1`-`0x50a7`; on 07.00.54: `50a1`/`50a7` resets at stream start, `50a2` resets for bit 1, `50a3` resets for `0x205f` |
 | r22d1 | 1 | DSC decoder reset control (bits 1-2). A reset is much shorter than the 0.3 s between samples, so it usually won't show here; use the `dsc50a1` counters to see that one happened |
+| pnr5dbb | 2 | dsc-peak-no-reset: high value seen now, decoder resets skipped |
+| sel2253 | 1 | packet type sent on: 81 = vendor (Dolby Vision, HDR10+), 83 = FreeSync |
+| dv5ddf | 1 | freesync-hdmi-dv: checks in a row with VRR and without a vendor packet (24 = switch to FreeSync) |
+| er5da0 | 4 | edid-refresh: row offset, fingerprint of the reading so far (2 bytes), rows that timed out |
+| er5db0 | 11 | edid-refresh: timer, passes left, flags, tries, fingerprint of the list in use (4 bytes), hold-off, short drops seen, reconnects |
 | ctl2290 | 1 | HDMI transmitter control |
-| deb5de0 | 25 | 0x5de0-0x5df8: sink-debounce, retrain-guard, watchdog-recheck, dsc-pps-wait, slow-keepalive, avr-receiver and rs-error-log counters (byte map below) |
+| deb5de0 | 25 | 0x5de0-0x5df8: sink-debounce, retrain-guard, watchdog-recheck, dsc-pps-wait, keepalive-1s-ddc, avr-receiver and rs-error-log counters (byte map below) |
 | ls5df9 | 6 | link-state-log: FRL state, FRL rate, skip flag, attempts, call counter, gate |
 | clk2298 | 4 | HDMI-side clock; first byte bit 7 = enabled (c0... normal, 40... off) |
 | irq504e | 2 | sink-check entries, sink-loss teardowns |
@@ -70,6 +75,6 @@ locked), 4 watchdog rechecks that recovered, 5 PPS-wait early-valid ticks, 6 kee
 | dp2203 | extended-caps copy of MAX_DOWNSPREAD |
 | dp20f | DSC status (bit 2 = chunk-length error, the only one the adapter reports) |
 
-The heartbeat also shows `ka16` (slow-keepalive checks since the logger started; the logger folds the 8-bit firmware
+The heartbeat also shows `ka16` (keep-alive checks since the logger started; the logger folds the 8-bit firmware
 counter 0x5de7 into it and resets that counter, the only adapter write besides the unlock) and `dscerr` (DSC-ERROR
 episodes since start).

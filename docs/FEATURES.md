@@ -15,7 +15,7 @@ Test status uses these words:
 | tmds-watchdog-off | MastaG's one-byte edit: the TMDS/SCDC watchdog no longer counts down (fixes black picture after equipment was off) | hardware (MastaG's tests, and mine) |
 | version | release number in the version byte, shown as 07.00.NN (below stock 54 on purpose) | hardware |
 | dsc-cap-read-fix | DSC capability (DPCD 0x060) no longer reads back 0 after a flag is set, so the GPU keeps DSC across re-detects | hardware |
-| vrr-60hz | HDMI VRR also in 60 Hz output modes (stock: only above 60 Hz) | simulated; untested on a display at 60 Hz |
+| vrr-low-limit | HDMI VRR from the lowest rate the display names in its EDID (stock: only above 60 Hz). Replaces vrr-60hz, which started at 59 Hz | simulated; not tested on a display below 60 Hz |
 | link-counters | logger counters: locked/lost polls, retrains, link-ups | hardware (logging) |
 | vrr-sink-range | advertise VRR to the GPU only when the HDMI sink's EDID has a VRR range; clears a stale range on each EDID read | simulated; running (LG: VRR 40-120 Hz) |
 | sink-debounce | ignore short "receiver ready" blips instead of tearing the link down | hardware: Samsung G90XF (fewer black flashes); the blips themselves still happen, see KNOWN-ISSUES |
@@ -24,12 +24,15 @@ Test status uses these words:
 | avr-receiver | AV-receiver detection, DSC from the first link-up, 8G x4 minimum for uncompressed output, SCDC telemetry, FRL give-up counter | hardware: Denon AVR-S760H -> LG |
 | rs-error-log | logs the sink's Reed-Solomon error count when it changes | hardware (logging) |
 | link-state-log | logs FRL state at every call of the sink link function | hardware (logging) |
-| slow-keepalive | after the stock watchdog window, one check every ~8 s, for sinks that come back without a hot-plug pulse | simulated; untested (my displays send a hot-plug pulse) |
+| keepalive-1s-ddc | after the stock watchdog window, check the link once a second (before: every ~8 s); skips a check while a monitor-control transfer is waiting. Replaces slow-keepalive | simulated; running |
 | dsc-pps-wait | always wait the full time for a new DSC PPS (stock may end early on a stale buffer) | simulated; untested (aimed at a warm-reboot problem reported by others) |
-| freesync-hdmi | forward AMD's FreeSync packet to HDMI | hardware: LG shows "FreeSync" in its signal info |
+| freesync-hdmi-dv | every picture starts with vendor packets (Dolby Vision, HDR10+). Only with VRR on and no such packet for about 3 s, AMD's FreeSync packet is sent on instead. Replaces freesync-hdmi, which blocked the Dolby Vision label | hardware: LG B4 behind a Denon receiver switches to Dolby Vision by itself, and the FreeSync packet is back about 3 s after a normal picture starts |
 | host-restart | restart the firmware in memory on a host command (tools/ch7218-unstick.py), plus a main-loop snapshot for the logger | hardware (restart works; it does not fix the stuck clock) |
 | stream-retry | retry a stream event that arrives during the DSC-enable wait | hardware: harmless, but not what fixes the stuck clock; kept as a defensive change |
 | clock-watch | recover the "stuck HDMI clock" after a live DSC off -> on change: re-request the clock if it stays off ~6 s while the link is locked | hardware: LG via Denon, recovered on the first try; see KNOWN-ISSUES |
+| link-retry | restart FRL training after it gave up, so the picture returns without a re-detect by the PC | hardware: an AV receiver's input switch |
+| dsc-peak-no-reset | no DSC decoder reset when only a peak value is high and no error is set. Each of those resets is a short black flash on some monitors | hardware: Samsung G90XF, 32 hours at 4K120 without a flash |
+| edid-refresh | read the display's mode list again after a short signal drop, and reconnect the PC only if it changed. While the built-in list is in use, keep asking the display for its own | hardware: with the TV off, a Denon receiver offered 1080p only; after the TV came back the adapter read the new list and 4K120 returned |
 
 ## The stuck HDMI clock (what clock-watch fixes)
 

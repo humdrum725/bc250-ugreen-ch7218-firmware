@@ -35,7 +35,8 @@ KNOWN = {STOCK_SHA: 'UGREEN stock 07.00.54',     # release images are added here
          STOCK69_SHA: 'UGREEN stock 07.00.69',
          '0e04bfde6d39ae1b823c05a09f25e38485f61f423f211aa60fca8dbd8e4a5f25': 'release 07.00.01',
          'ab8b46566343a4601a821cd64e729807b5124332582421d9834f38eb4d48e769': 'release 07.00.02',
-         '16ca51f5a0c7c5ef71769a573f7da65c752fa811a1bd6762e5d2078926fde039': 'release 07.00.03'}
+         '16ca51f5a0c7c5ef71769a573f7da65c752fa811a1bd6762e5d2078926fde039': 'release 07.00.03',
+         '2e8f5b467c085a27b9d2d2876d144e00ecb8d0474faedf586279eab8fd5e9718': 'release 07.00.04'}
 OUR_VERSIONS = {int(v.rsplit('.', 1)[1]) for v in KNOWN.values() if v.startswith('release 07.00.')}  # NN this project built
 STATEMENT_69 = 'HARDWARE MAY DIFFER AND 69 IS NOT TESTED'
 sha = lambda b: hashlib.sha256(b).hexdigest()

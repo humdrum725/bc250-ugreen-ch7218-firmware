@@ -1,5 +1,6 @@
 # freesync-hdmi: 0x27a0 stubbed to RET. usage: python3 -I sim-freesync-hdmi.py IMAGE.bin
 import subprocess, sys, tempfile, re
+dv = '--dv' in sys.argv   # image with freesync-hdmi-dv: every picture starts with 81 (vendor packets first)
 img = sys.argv[1]; t = tempfile.mkdtemp()
 b = bytearray(open(img, 'rb').read()); b[0x27a0] = 0x22; open(t + '/s.bin', 'wb').write(b)
 subprocess.run(['objcopy', '-I', 'binary', '-O', 'ihex', t + '/s.bin', t + '/s.ihx'], check=True)
@@ -17,7 +18,7 @@ def run(name, sets, start, stop, checks):
 ok = True
 def chk(name, cond, info):
     global ok; ok &= cond; print(('PASS' if cond else 'FAIL') + '  ' + name.ljust(40) + ' ' + info)
-for oui, want in (('0x00 0x00 0x1a', '83'), ('0x00 0x00 0x1b', '81'), ('0x00 0x01 0x1a', '81')):
+for oui, want in (('0x00 0x00 0x1a', '81' if dv else '83'), ('0x00 0x00 0x1b', '81'), ('0x00 0x01 0x1a', '81')):
     st, sp, g = run('src', [f'set mem xram 0x50f0 {oui}'], 0x25d6, 0x25d9, [(0x2253, 1), (0x0a, 1)])
     chk(f'source {oui} -> 2253={want}', st == 0x25d9 and sp == 0x70 and g[0] == [want] and g[1] == ['c8'], f'stop {st:04x} SP {sp:02x} 2253={g[0]} 0a={g[1]}')
 base = ['set mem iram 0x08 0x10', 'set mem xram 0x211a 0x10', 'set mem xram 0x2113 0x83', 'set mem xram 0x2579 0x08',

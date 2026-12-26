@@ -1,4 +1,4 @@
-# Simulates retrain-guard, watchdog-recheck (+ its read wrapper), slow-keepalive and dsc-pps-wait. usage:
+# Simulates retrain-guard, watchdog-recheck (+ its read wrapper), the keep-alive check and dsc-pps-wait. usage:
 # python3 -I sim-guards.py IMAGE.bin 69|54 [stock]   ('stock' = image without these patches: the patched cases must FAIL)
 import subprocess, sys, tempfile, re
 img, v = sys.argv[1], sys.argv[2]

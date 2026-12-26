@@ -1,0 +1,149 @@
+# freesync-hdmi-dv (base 07.00.54), takes the place of freesync-hdmi -- PROTOTYPE, simulated only
+# freesync-hdmi told the receiver at every picture start of an AMD source to pick up packet type 0x83 (FreeSync). The receiver picks up
+# one type only, so vendor packets (type 0x81: the Dolby Vision label, HDR10+) never reached the display. Proven on hardware 2026-12-25:
+# with 0x81 written to 0x2253 by hand an LG B4 switched to Dolby Vision.
+# Now: every picture starts with 0x81 (the chip's own default). Only if VRR is on (0x24bb bit 3) and no vendor packet came for 24 checks
+# in a row (about 3 s) an AMD source gets 0x83. When VRR goes off it goes back to 0x81.
+# The packet copy (fs_poll) is byte for byte that of freesync-hdmi, at the same address.
+# Limits: a vendor packet that starts later, during VRR and without a new picture start, is not seen. While a vendor packet comes in,
+# the FreeSync packet is not sent (HDMI VRR itself is separate and stays on).
+# XRAM: 0x5ddf checks without a vendor packet. Uses A, DPTR (and what fs_poll uses).
+hook 25d6 expect 75 0a c8 put 02 76 00   # picture start: vendor packets first
+hook 026d expect 12 27 a0 put 12 76 11   # main loop: poll + FreeSync update + choice of the packet type
+asm 6f47 <<
+fs_poll: lcall 0x27a0
+        mov  a,0x08
+        anl  a,#0x0f
+        jnz  fs_ret
+        mov  dptr,#0x24bb
+        movx a,@dptr
+        jnb  0xe3,fs_off
+        mov  dptr,#0x211a
+        movx a,@dptr
+        jnb  0xe4,fs_off
+        mov  dptr,#0x2113
+        movx a,@dptr
+        cjne a,#0x83,fs_off
+        mov  dptr,#0x2601       ; slot already holds this packet? then only re-enable
+        movx a,@dptr
+        cjne a,#0x83,fs_new
+        mov  r1,#0x41
+        mov  r7,#8
+fs_cmp: mov  0x83,#0x21
+        mov  0x82,r1
+        movx a,@dptr
+        mov  r5,a
+        mov  a,r1
+        add  a,#0xc4
+        mov  0x82,a
+        mov  0x83,#0x26
+        movx a,@dptr
+        xrl  a,r5
+        jnz  fs_new
+        inc  r1
+        djnz r7,fs_cmp
+        sjmp fs_en
+fs_new: mov  dptr,#0x24bb       ; slot off while it is rewritten (no torn packet)
+        movx a,@dptr
+        anl  a,#0xdf
+        movx @dptr,a
+        mov  dptr,#0x2601
+        mov  a,#0x83
+        movx @dptr,a
+        inc  dptr
+        mov  a,#0x01
+        movx @dptr,a
+        inc  dptr
+        mov  a,#0x08
+        movx @dptr,a
+        mov  r6,#0x8c           ; 83 + 01 + 08
+        mov  r1,#0x41
+        mov  r7,#8
+fs_cp:  mov  0x83,#0x21         ; DPH
+        mov  0x82,r1            ; DPL = 0x41..0x48
+        movx a,@dptr
+        mov  r5,a
+        add  a,r6
+        mov  r6,a
+        mov  a,r1
+        add  a,#0xc4            ; 0x41 -> 0x05
+        mov  0x82,a
+        mov  0x83,#0x26
+        mov  a,r5
+        movx @dptr,a
+        inc  r1
+        djnz r7,fs_cp
+        mov  a,r6
+        cpl  a
+        inc  a
+        mov  dptr,#0x2604
+        movx @dptr,a
+fs_en:  mov  dptr,#0x24bb
+        movx a,@dptr
+        orl  a,#0x20
+        movx @dptr,a
+        mov  dptr,#0x2579
+        movx a,@dptr
+        orl  a,#0x40
+        movx @dptr,a
+fs_ret: ret
+fs_off: mov  dptr,#0x24bb       ; clear both enables (0x23ef clears 24bb but not 2579)
+        movx a,@dptr
+        anl  a,#0xdf
+        movx @dptr,a
+        mov  dptr,#0x2579
+        movx a,@dptr
+        anl  a,#0xbf
+        movx @dptr,a
+        ret
+>>
+asm 7600 <<
+dv_src: mov  dptr,#0x2253
+        mov  a,#0x81
+        movx @dptr,a
+        mov  dptr,#0x5ddf
+        clr  a
+        movx @dptr,a
+        mov  0x0a,#0xc8
+        ljmp 0x25d9
+dv_poll: lcall 0x6f47
+        mov  a,0x08
+        anl  a,#0x0f
+        jnz  dv_ret
+        mov  dptr,#0x24bb
+        movx a,@dptr
+        jnb  0xe3,dv_81         ; no VRR: listen for vendor packets
+        mov  dptr,#0x2253
+        movx a,@dptr
+        cjne a,#0x81,dv_ret     ; already on FreeSync
+        mov  dptr,#0x211a
+        movx a,@dptr
+        jnb  0xe4,dv_no
+        mov  dptr,#0x2113
+        movx a,@dptr
+        cjne a,#0x81,dv_no
+        sjmp dv_clr             ; vendor packet there: stay
+dv_no:  mov  dptr,#0x50f0       ; AMD source (00 00 1a)?
+        movx a,@dptr
+        jnz  dv_ret
+        inc  dptr
+        movx a,@dptr
+        jnz  dv_ret
+        inc  dptr
+        movx a,@dptr
+        cjne a,#0x1a,dv_ret
+        mov  dptr,#0x5ddf
+        movx a,@dptr
+        inc  a
+        movx @dptr,a
+        cjne a,#24,dv_ret
+        mov  a,#0x83
+        sjmp dv_set
+dv_81:  mov  a,#0x81
+dv_set: mov  dptr,#0x2253
+        movx @dptr,a
+dv_clr: mov  dptr,#0x5ddf
+        clr  a
+        movx @dptr,a
+dv_ret: ret
+>>

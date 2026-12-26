@@ -91,7 +91,9 @@ REGS = [('wd5079', 0x5079, 1), ('c5c6', 0x50c5, 2), ('scdc0705', 0x0705, 3), ('m
         ('ms5dca', 0x5dca, 6), ('cw5dc0', 0x5dc0, 1), ('cw5dc5', 0x5dc5, 3), ('cnt500e', 0x500e, 2),
         ('cnt506a', 0x506a, 1), ('keep5dff', 0x5dff, 1),
         ('st2056', 0x2056, 1), ('rng205f', 0x205f, 1), ('dsc50a1', 0x50a1, 7),
-        ('r22d1', 0x22d1, 1)]
+        ('r22d1', 0x22d1, 1),
+        # release 4: skipped decoder resets, packet type sent on, VRR checks without a vendor packet, EDID check after a short drop
+        ('pnr5dbb', 0x5dbb, 2), ('sel2253', 0x2253, 1), ('dv5ddf', 0x5ddf, 1), ('er5da0', 0x5da0, 4), ('er5db0', 0x5db0, 11)]
 # plain DPCD: downspread caps/ctrl, sink count + IRQ vector + lane status + port status, extended caps copy, DSC status
 DPCD = [('dp003', 0x003, 1), ('dp107', 0x107, 1), ('dp200', 0x200, 6), ('dp2203', 0x2203, 1), ('dp20f', 0x20f, 1)]
 cur = None; curname = None
@@ -156,7 +158,7 @@ out(f'start {AUX} connector {CONN or "?"} {identity()} recover={"on" if hp is no
     f'kernel-log={"journalctl" if k else "not available"} {drm()}')
 
 settle = 0          # ignore window data until this time (after a re-unlock)
-ka_last = None; ka_total = 0   # slow-keepalive count, folded from the 8-bit firmware counter 0x5de7
+ka_last = None; ka_total = 0   # keep-alive count, folded from the 8-bit firmware counter 0x5de7
 
 
 def ka_track():

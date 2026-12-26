@@ -71,7 +71,7 @@ ranges, and a small 8051 decoder); that every new jump lands on an instruction s
 image's data area. Then it fixes the length header and checksum and parses the result back.
 
 You can build any subset of patches, but some depend on others: `rs-error-log` needs `avr-receiver`;
-`slow-keepalive` works through `watchdog-recheck`. The release set is tested together.
+`keepalive-1s-ddc` works through `watchdog-recheck`. The release set is tested together.
 
 ## 3. Simulate
 
