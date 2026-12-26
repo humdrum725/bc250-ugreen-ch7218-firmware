@@ -62,8 +62,8 @@ the read. **Status: the read method is proven on one end user's adapter; not yet
 ## tools/ch7218-flash.py
 Flash with checks and a guided power cycle. `--guided`: spoken instructions and held keys for a black screen (module
 `ch7218_guided.py`, clips in `voice/`; a Steam Controller (2026) can be the non-HDMI audio device through
-`ch7218_grips.py`, loudness `--grip-gain`); `--rehearse`: the same checks without flashing; `--force-69`: adapters that
-run 07.00.69. See [FLASHING.md](FLASHING.md).
+`ch7218_grips.py`, loudness `--grip-gain`); `--rehearse`: the same checks without flashing; `--release`: build the current
+release and flash it, from any earlier firmware, 07.00.69 included. See [FLASHING.md](FLASHING.md).
 
 ## tools/ch7218_grips.py
 Plays the `--guided` voice clips on a Steam Controller (2026)'s grip actuators (8 kHz mono mu-law over HID, with speech

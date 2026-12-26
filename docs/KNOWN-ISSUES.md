@@ -26,6 +26,4 @@
   by others), VRR at exactly 60 Hz.
 - **No recovery without AUX.** An adapter that does not answer on AUX after a flash cannot be reflashed from the PC.
   This has not happened on the test units.
-- Adapters that ship with 07.00.69: no hardware difference is known, but all my test units shipped with 07.00.54. The
-  flash wrapper asks for an extra option there (FLASHING.md).
 - Distributions other than CachyOS with MastaG's BC-250 kernel: untested.

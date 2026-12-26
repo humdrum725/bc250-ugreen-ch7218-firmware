@@ -57,7 +57,7 @@ The zip also has a `FW_Data.bin` (version 09.07.00, "RecepC to HMI,Charge"): tha
 
 ## 2. Build
 
-    python3 build/build.py --stock /usr/share/bc250-ch7218-fw/firmware/CH7218A-IMG.G000.07.00.54.IMG --release 1 mybuild
+    python3 build/build.py --stock /usr/share/bc250-ch7218-fw/firmware/CH7218A-IMG.G000.07.00.54.IMG --release 4 mybuild
 
 With no patch names it builds the release set from `build/release-patches.txt` (one name per line). To build your own
 selection, list the names after the build name, e.g. `... mybuild tmds-watchdog-off version clock-watch`.

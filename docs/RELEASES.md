@@ -66,6 +66,7 @@ stream-retry clock-watch link-retry dsc-peak-no-reset keepalive-1s-ddc vrr-low-l
   code does the same.
 - **dsc-peak-no-reset** (new): no decoder reset, and no black flash, without an error.
 - **keepalive-1s-ddc** (replaces slow-keepalive) and **vrr-low-limit** (replaces vrr-60hz).
+- **Flash tool:** `--release` builds and flashes in one step, from any earlier firmware. Adapters on 07.00.69 need no extra option.
 Image SHA-256 (`build.py --release 4`):
 `432014a4bf608aa1f7aef2238878e12509c8f8f1bfdd586db84625f00f8187cb`
 Tested on hardware as test build 07.00.53 (everything except passthrough-off) and 07.00.52 (the same as this release apart from
