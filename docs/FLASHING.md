@@ -56,15 +56,15 @@ this project's) does not matter: the updater overwrites it.
 
 ## Adapters that run 07.00.69
 
-All my test adapters shipped with 07.00.54. An adapter that shipped with 07.00.69 may be a newer hardware revision, and
-**I have never tested this firmware on one.** The wrapper therefore refuses an adapter that reports 07.00.69. You can
-force it, at a higher risk than described above:
+No hardware difference is known between adapters that ship with 07.00.54 and with 07.00.69. My own test adapters all shipped
+with 54, so **I have not run this firmware on one that shipped with 69.** The wrapper asks for an extra step there, mainly
+to make sure that you have the right recovery copy:
 
     sudo python3 tools/ch7218-flash.py out/r1.IMG --force-69 --stock /usr/share/bc250-ch7218-fw/firmware/CH7218A-IMG.G000.07.00.69.IMG
 
-- It shows a warning and asks you to type `HARDWARE MAY DIFFER AND 69 IS NOT TESTED` (any case), and then FLASH.
+- It shows a note and asks you to type `MY ADAPTER RUNS 69` (any case), and then FLASH.
 - The recovery copy must be UGREEN's 07.00.69, which MastaG's package includes. 54 is refused as a recovery copy here,
-  because it may not run on such hardware either.
+  so that you can go back to exactly what the adapter came with.
 - Keep using the 69 image as `--stock` later on. Once a release from here is on the adapter it reports 07.00.NN, and the
   wrapper can no longer tell that it came with 69.
 - Please report how it went, good or bad ([REPORTING.md](REPORTING.md)).

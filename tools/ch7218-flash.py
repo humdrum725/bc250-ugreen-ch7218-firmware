@@ -4,7 +4,7 @@
   sudo python3 ch7218-flash.py IMAGE.IMG [--stock PATH/CH7218A-IMG.G000.07.00.54.IMG] [--flasher PATH/ch7218_fwu]
   sudo python3 ch7218-flash.py IMAGE.IMG --stock ... --guided       spoken instructions + held keys: works with a black screen
   sudo python3 ch7218-flash.py IMAGE.IMG --stock ... --rehearse     everything --guided does before the flash; flashes nothing
-  sudo python3 ch7218-flash.py IMAGE.IMG --stock PATH/...07.00.69.IMG --force-69     adapter that reports 07.00.69 (untested!)
+  sudo python3 ch7218-flash.py IMAGE.IMG --stock PATH/...07.00.69.IMG --force-69     adapter that reports 07.00.69
 
 This repo does not contain a flasher. It runs UGREEN's own Linux updater `ch7218_fwu` (unmodified), which you get from
 MastaG's bc250-ch7218-fw package (it installs /usr/lib/bc250-ch7218-fw/ch7218_fwu) - see docs/FLASHING.md. The updater's
@@ -38,7 +38,7 @@ KNOWN = {STOCK_SHA: 'UGREEN stock 07.00.54',     # release images are added here
          '16ca51f5a0c7c5ef71769a573f7da65c752fa811a1bd6762e5d2078926fde039': 'release 07.00.03',
          '2e8f5b467c085a27b9d2d2876d144e00ecb8d0474faedf586279eab8fd5e9718': 'release 07.00.04'}
 OUR_VERSIONS = {int(v.rsplit('.', 1)[1]) for v in KNOWN.values() if v.startswith('release 07.00.')}  # NN this project built
-STATEMENT_69 = 'HARDWARE MAY DIFFER AND 69 IS NOT TESTED'
+STATEMENT_69 = 'MY ADAPTER RUNS 69'
 sha = lambda b: hashlib.sha256(b).hexdigest()
 
 
@@ -181,13 +181,12 @@ def confirm_adapter(cur, image_sha, force69):
     if cur == 54 or cur in OUR_VERSIONS: return   # stock 54, or a version this project built: no extra question
     if cur == 69 and image_sha != STOCK69_SHA:
         if not force69:
-            sys.exit('STOP: this adapter runs 07.00.69. Every adapter tested with this project shipped with 07.00.54. An adapter\n'
-                     'that shipped with 69 may have different hardware, and no such adapter was ever tested here.\n'
-                     'Nothing was flashed. To do it anyway, at your own risk, add --force-69 (read docs/FLASHING.md,\n'
+            sys.exit('STOP: this adapter runs 07.00.69. No hardware difference is known, but every adapter tested\n'
+                     'with this project shipped with 07.00.54.\n'
+                     'Nothing was flashed. To go on, at your own risk, add --force-69 (read docs/FLASHING.md,\n'
                      '"Adapters that run 07.00.69", first).')
         print('\nWARNING: --force-69. This adapter runs 07.00.69.\n'
-              ' - Its hardware may differ from the adapters this project was made for (they shipped with 07.00.54).\n'
-              ' - NO adapter that shipped with 69 has been tested with this firmware. It may not work, or not start at all.\n'
+              ' - No hardware difference is known, but the adapters tested with this project shipped with 07.00.54.\n'
               ' - An adapter that no longer answers after the flash cannot be repaired from the PC.')
         if ask(f'To confirm, type: {STATEMENT_69}\n(any case) > ') != STATEMENT_69: sys.exit('cancelled: nothing was flashed')
     elif cur != 69:
@@ -265,7 +264,7 @@ def main():
     ap.add_argument('--stock', help='UGREEN CH7218A-IMG.G000.07.00.54.IMG (recovery copy; 07.00.69 for an adapter that reports 69)')
     ap.add_argument('--flasher', help='path to ch7218_fwu')
     ap.add_argument('--allow-self-built', action='store_true', help='accept an image built by build/build.py that is not listed')
-    ap.add_argument('--force-69', action='store_true', help='flash an adapter that runs 07.00.69: UNTESTED, its hardware may differ')
+    ap.add_argument('--force-69', action='store_true', help='flash an adapter that runs 07.00.69 (all tested units shipped with 07.00.54)')
     ap.add_argument('--guided', action='store_true', help='spoken instructions and held keys, usable with a black screen')
     ap.add_argument('--rehearse', action='store_true', help='all checks plus the --guided sound and key check, then stop: flashes nothing')
     ap.add_argument('--audio-device', metavar='SINK', help='sound device for --guided (pactl name; default: asks)')
