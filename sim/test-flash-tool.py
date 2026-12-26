@@ -152,7 +152,7 @@ def gate(cur, sha, force, typed=None):
 check('stock 54 and our releases: no extra question', all(gate(v, 'x', False) == ('go', []) for v in (1, 2, 54)))
 check('unknown in-range version (e.g. 07.00.40): warns, needs I UNDERSTAND', gate(40, 'x', False)[0].startswith('cancelled') and gate(40, 'x', False, 'I UNDERSTAND')[0] == 'go')
 r, q = gate(69, 'x', False, F.STATEMENT_69); check('69 without --force-69: refused, not even asked', r.startswith('STOP') and not q)
-check('69 forced, statement typed (any case/spacing)', gate(69, 'x', True, ' hardware may differ  and 69 is not tested ')[0] == 'go')
+check('69 forced, statement typed (any case/spacing)', gate(69, 'x', True, ' my adapter  runs 69 ')[0] == 'go')
 check('69 forced, anything else: cancelled', all(gate(69, 'x', True, w).__getitem__(0).startswith('cancelled') for w in ('', 'y', 'FLASH', 'I UNDERSTAND')))
 check('--force-69 does not open other versions', gate(70, 'x', True, F.STATEMENT_69)[0].startswith('cancelled') and gate(None, 'x', True, '')[0].startswith('cancelled'))
 check('69 stock onto 69: no gate', gate(69, F.STOCK69_SHA, False) == ('go', []))
