@@ -1,8 +1,9 @@
 # Known issues and open questions
 
 - **Short black flashes on some monitors.** A Samsung G90XF drops its "receiver ready" signal for about 0.6 s now and
-  then. sink-debounce keeps the link up through most of them, but the cause is on the display side and is still being
-  investigated (how often it happens on stock firmware has not been compared yet). An LG TV behind a receiver showed
+  then. On this monitor the cause is the adapter's own DSC decoder reset, which stock 07.00.54 also does without any
+  error (tested by hand, see [research/DSC.md](../research/DSC.md)). sink-debounce keeps the link up through most of
+  them; a build without that reset is on trial for the next release. An LG TV behind a receiver showed
   one such blip in a 6.5-hour idle test.
 - **Stuck HDMI clock after a live DSC off -> on change.** Recovered by clock-watch in about 6 s (tested on one TV
   through one receiver). Which everyday actions trigger it (refresh-rate change, HDR toggle, game mode switches) is not

@@ -1,0 +1,29 @@
+Inner RAM of 07.00.54 (bytes, then flag bits). "?" = not proven.
+08 tick counter for slow jobs (every 64 counts = decoder check)
+09 display side events    0b display state: bit 7 EDID ready, bits 5-6 failed reads
+0a countdown to mode_choose after a new picture
+1f FRL rate in use (0 = TMDS)
+22-23, 27 copied to 0x5030-34 for reading from outside
+25 events being handled    26 last display flags    28 interrupt flags    29 DPCD 0x201 bits    2a DPCD 0x201 answer    2c DP events
+2e-32 AUX request: command, address (3 bytes), length
+33 last training pattern    34-35 lane lock of lanes 0-1, 2-3 / drive requests    36 lane mask
+37-38 position for I2C over AUX    39 AUX answer length    3a AUX answer code (10, 20, 40 = refuse or wait)
+3f HPD wait time
+40 link rate    41 lane count    42 training pattern    43 drive levels
+46-49 result of the clock division (28 bits); also low bytes for M and N
+4a FRL step (3, 6, 9, C, F)    4b wait for the DSC parameters
+4c-51 CEC: send state, receive state, queue count, in, out, last event
+52-57 local values of the DPCD functions    58-70 local values of the other functions
+Flag bits
+00 100 ms tick    01 short tick    02 aux_task running    03 aux_task wanted    04 chip strap (0x1d06 = 4)
+07 test command unlocked    0f HPD tick
+28 display removed or connected    29 output clock    2b second DP event    2c wait for HPD    2f HPD changed
+31 deep color at the output
+33 CEC message waiting
+35 display allows more than 340 MHz    36 scrambling on    37 input is 4:2:0    38-3a DDC/CI steps
+3b picture output running    3e FRL link up    3f test display found
+41, 42, 44, 47 copies of interrupt flags    48 start the output when the clock ratio is ready
+4a CEC event for the computer    4b converter event for the computer    4d, 4e AUX answer open    4f FRL start wanted
+50 output 4:2:0    51 pass DSC through    52 interrupt pulse to the computer is out
+54 HDR data valid    55 picture from the computer there    56 output may start
+69 long unlock    7c, 7d, 7e, 7f AUX command bits (I2C more, read, write, native)
