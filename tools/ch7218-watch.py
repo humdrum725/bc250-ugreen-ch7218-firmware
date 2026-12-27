@@ -91,7 +91,9 @@ REGS = [('wd5079', 0x5079, 1), ('c5c6', 0x50c5, 2), ('scdc0705', 0x0705, 3), ('m
         ('ms5dca', 0x5dca, 6), ('cw5dc0', 0x5dc0, 1), ('cw5dc5', 0x5dc5, 3), ('cnt500e', 0x500e, 2),
         ('cnt506a', 0x506a, 1), ('keep5dff', 0x5dff, 1),
         ('st2056', 0x2056, 1), ('rng205f', 0x205f, 1), ('dsc50a1', 0x50a1, 7),
-        ('r22d1', 0x22d1, 1)]
+        ('r22d1', 0x22d1, 1),
+        # release 4: skipped decoder resets, packet type sent on, VRR checks without a vendor packet, EDID check after a short drop
+        ('pnr5dbb', 0x5dbb, 2), ('sel2253', 0x2253, 1), ('dv5ddf', 0x5ddf, 1), ('er5da0', 0x5da0, 4), ('er5db0', 0x5db0, 11), ('po5da4', 0x5da4, 1)]
 # plain DPCD: downspread caps/ctrl, sink count + IRQ vector + lane status + port status, extended caps copy, DSC status
 DPCD = [('dp003', 0x003, 1), ('dp107', 0x107, 1), ('dp200', 0x200, 6), ('dp2203', 0x2203, 1), ('dp20f', 0x20f, 1)]
 cur = None; curname = None
@@ -156,7 +158,7 @@ out(f'start {AUX} connector {CONN or "?"} {identity()} recover={"on" if hp is no
     f'kernel-log={"journalctl" if k else "not available"} {drm()}')
 
 settle = 0          # ignore window data until this time (after a re-unlock)
-ka_last = None; ka_total = 0   # slow-keepalive count, folded from the 8-bit firmware counter 0x5de7
+ka_last = None; ka_total = 0   # keep-alive count, folded from the 8-bit firmware counter 0x5de7
 
 
 def ka_track():
@@ -175,9 +177,10 @@ gu_last = None; dead = None
 
 
 def recover_check():
-    # FRL give-up counter 0x5df3 goes up -> "dead" episode. While dead: re-detect at once when the sink's interrupt
-    # status 0x2409 bits 1:0 change (seen when a receiver switched back to this input), else every 10 s for a minute,
-    # then every 30 s. Ends when the link locks again (SCDC 0x40 mirror 0x5df0 has every lane of mask 0x514d).
+    # FRL give-up counter 0x5df3 goes up -> "dead" episode. The firmware's own link-retry gets the first go: a re-detect restarts
+    # its waiting time. Only if the link is still down 8 s after the sink came back (interrupt status 0x2409 bits 1:0 change, seen
+    # when a receiver switched back to this input) we re-detect, at most 3 times per return; and once after 45 s without a return
+    # (for firmware without link-retry). Ends when the link locks again (SCDC 0x40 mirror 0x5df0 has every lane of mask 0x514d).
     # Logs the sink's EDID manufacturer/product ID (not its serial number) so reports show which sink does what.
     global gu_last, dead
     now = time.time()
@@ -187,7 +190,7 @@ def recover_check():
     up = m[0] != 0 and (l[0] & m[0]) == m[0]
     if gu_last is not None and g[0] != gu_last and g[0] != 0 and dead is None:
         e = rd(0x5e08, 4)
-        dead = dict(t0=now, last=now - 7, tries=0, i9=i9[0], blips=0)
+        dead = dict(t0=now, last=0, tries=0, i9=i9[0], blips=0, ret=0, n=0)
         out(f'recover dead-start (FRL training gave up, count {g[0]}; sink EDID mfg/product {e.hex() if e else "?"}; '
             f'int2409 {i9[0]:02x})')
     gu_last = g[0]
@@ -201,10 +204,11 @@ def recover_check():
         if (i9[0] ^ dead['i9']) & 0x03:
             dead['blips'] += 1
             out(f'recover int2409 {dead["i9"]:02x}->{i9[0]:02x} while dead (sink HPD {"on" if h[0] & 0x20 else "off"})')
-            if now - dead['last'] >= 2: reason = 'int2409 sink-return'
+            if now - dead['last'] >= 5: dead['ret'] = now; dead['n'] = 0   # not the echo of our own re-detect
         dead['i9'] = i9[0]
-    period = 10 if now - dead['t0'] < 60 else 30
-    if reason is None and now - dead['last'] >= period: reason = f'fallback {period} s'
+    if dead['ret'] and dead['n'] < 3 and now - max(dead['ret'], dead['last']) >= 8:
+        reason = f'still no link 8 s after the {"sink came back" if not dead["n"] else "last try"}'; dead['n'] += 1
+    elif not dead['ret'] and not dead['tries'] and now - dead['t0'] >= 45: reason = 'once, 45 s without a link'
     if reason is None: return
     dead['last'] = now
     if f'{CONN}=connected' not in drm(): return

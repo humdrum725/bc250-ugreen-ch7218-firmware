@@ -19,10 +19,13 @@ On Windows, UGREEN's own tool (in the same MediaFire zip) can flash any image to
 
 ## Flash
 
-    sudo python3 tools/ch7218-flash.py out/r1.IMG --stock /usr/share/bc250-ch7218-fw/firmware/CH7218A-IMG.G000.07.00.54.IMG
+    sudo python3 tools/ch7218-flash.py --release      # build the current release and flash it
+    sudo python3 tools/ch7218-flash.py IMAGE.IMG      # flash an image: UGREEN's, MastaG's or one you built
+
+`--release` needs `sdcc` (docs/BUILDING.md). It builds as your user, not as root, and stops if the checksum is not the listed one.
 
 For your own patch selection (an image the wrapper does not know), add `--allow-self-built`; the build report
-`out/NAME.txt` must sit next to the image. `--stock` can also point at UGREEN's download or MastaG's modified 54 copies.
+`out/NAME.txt` must sit next to the image.
 
 It shows the adapter's current firmware and the image, asks you to type FLASH (any case), flashes, then asks you to
 power-cycle the adapter and press Enter. Power cycle means: unplug the adapter from the BC-250,
@@ -49,29 +52,26 @@ for other products (USB-C docks and cables use the same chip family but differen
   package (it is read at run time).
 - Your own build, with `--allow-self-built` and its build report next to it.
 
-For `--stock` (the recovery copy) it takes UGREEN's 07.00.54 or MastaG's modified 54 copies; for those it restores the
-original bytes and checks the stock SHA-256 before using it. UGREEN's 07.00.69 is accepted too (and required for an adapter
-that runs 69, see below). Which firmware the adapter is running now (stock, MastaG's,
-this project's) does not matter: the updater overwrites it.
+The recovery copy is UGREEN's own image, taken from MastaG's package: 07.00.69 for an adapter that runs 69, else 07.00.54.
+`--stock PATH` names another file. MastaG's modified copies work too: the wrapper restores the original bytes and checks
+UGREEN's SHA-256. Which firmware the adapter is running now (stock, MastaG's, this project's) does not matter: the updater
+overwrites it.
 
 ## Adapters that run 07.00.69
 
-All my test adapters shipped with 07.00.54. An adapter that shipped with 07.00.69 may be a newer hardware revision, and
-**I have never tested this firmware on one.** The wrapper therefore refuses an adapter that reports 07.00.69. You can
-force it, at a higher risk than described above:
+These work the same way, with UGREEN's 07.00.69 or with MastaG's copy of it (TMDS fix). It has been confirmed on an adapter
+that came with 07.00.69: it has run release 3 of this firmware. No hardware difference between the two is known. My own test
+adapters came with 07.00.54.
 
-    sudo python3 tools/ch7218-flash.py out/r1.IMG --force-69 --stock /usr/share/bc250-ch7218-fw/firmware/CH7218A-IMG.G000.07.00.69.IMG
+    sudo python3 tools/ch7218-flash.py --release
 
-- It shows a warning and asks you to type `HARDWARE MAY DIFFER AND 69 IS NOT TESTED` (any case), and then FLASH.
-- The recovery copy must be UGREEN's 07.00.69, which MastaG's package includes. 54 is refused as a recovery copy here,
-  because it may not run on such hardware either.
-- Keep using the 69 image as `--stock` later on. Once a release from here is on the adapter it reports 07.00.NN, and the
-  wrapper can no longer tell that it came with 69.
-- Please report how it went, good or bad ([REPORTING.md](REPORTING.md)).
+- **You don't have to go to 07.00.54 first.** Releases are built from UGREEN's 07.00.54, and the image is complete: it
+  replaces 07.00.69 in one step. The wrapper takes the 54 image from MastaG's package, builds the release and checks it.
+- It shows a short note and asks once: type FLASH.
+- If something goes wrong, UGREEN's 07.00.69 goes back on. The wrapper picks that copy by itself.
+- To go back later: flash `/usr/share/bc250-ch7218-fw/firmware/CH7218A-IMG.G000.07.00.69.IMG` the same way.
 
-If you only put 69 on a 54 adapter yourself, the same steps apply: the wrapper cannot tell the difference. Any other
-version (not 54, 69 or one of my releases) needs the typed confirmation I UNDERSTAND. There is no way to turn a 69 image
-into a 54 image, and none is needed: the 54 image is UGREEN's public download.
+If the adapter reports a version that is not 54, 69 or one of my releases, the wrapper asks you to type I UNDERSTAND first.
 
 ## Recovery
 
@@ -89,7 +89,7 @@ into a 54 image, and none is needed: the 54 image is UGREEN's public download.
 
 If a new image gives no picture, you cannot read the instructions for undoing it. `--guided` speaks them:
 
-    sudo python3 tools/ch7218-flash.py out/r1.IMG --stock /usr/share/bc250-ch7218-fw/firmware/CH7218A-IMG.G000.07.00.54.IMG --guided
+    sudo python3 tools/ch7218-flash.py --release --guided
 
 **You need a sound device that is not HDMI**, because a broken adapter carries no HDMI sound either: a USB or Bluetooth
 headset or speaker, a DualSense (built-in speaker), or a Steam Controller (2026) — it speaks the steps through its grip

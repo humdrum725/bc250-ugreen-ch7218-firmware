@@ -22,9 +22,21 @@ UGREEN models 85564 / 85596), built against UGREEN's firmware **07.00.54**.
 - What has been tested, and on what, is listed per feature in [docs/FEATURES.md](docs/FEATURES.md). Known problems
   and open questions are in [docs/KNOWN-ISSUES.md](docs/KNOWN-ISSUES.md).
 - Test hardware: three adapters bought from Amazon at around the same time. All of them came with 07.00.54 from the
-  factory; none has been seen with 07.00.69 out of the box. Whether there are different hardware revisions is unknown.
+  factory. An adapter that came with 07.00.69 has run release 3, so those work too.
   Displays: an LG OLED TV (direct and through a Denon AVR-S760H receiver) and a Samsung G90XF monitor.
 - Your logs help: see [docs/REPORTING.md](docs/REPORTING.md).
+
+## Dolby Vision
+
+It takes three parts, and all three have to be there:
+
+| Part | What it does | Where |
+|---|---|---|
+| This firmware, **07.00.04** or newer | passes the Dolby Vision packet on to the TV. 07.00.01 to 07.00.03 block it on AMD graphics | [docs/RELEASES.md](docs/RELEASES.md) |
+| A kernel with the Dolby Vision patch, started with `amdgpu.dv_pcon=1` | sends the packet to the adapter and leaves the picture unchanged | [pull request 52](https://github.com/MastaG/linux-cachyos-bc250/pull/52), for MastaG's kernel |
+| A player that prepares the Dolby Vision picture | Kodi with CroqueMr's Dolby Vision work | [kodi-bc250](https://github.com/humdrum725/kodi-bc250) |
+
+If you stay on an older release, `sudo python3 tools/ch7218-dv-label.py` lets the packet through while it runs.
 
 ## What is in here
 
@@ -60,19 +72,20 @@ UGREEN's stock image), the build tools, and this repo. All commands below assume
        git clone https://github.com/humdrum725/bc250-ugreen-ch7218-firmware
        cd bc250-ugreen-ch7218-firmware
 
-4. **Build** (the stock image's SHA-256 is checked; the result must end with `IMG sha256 0e04bfde...` for release 1):
+4. **Build and flash release 4** (read [docs/FLASHING.md](docs/FLASHING.md) first):
 
-       python3 build/build.py --stock /usr/share/bc250-ch7218-fw/firmware/CH7218A-IMG.G000.07.00.54.IMG --release 1 r1
+       sudo python3 tools/ch7218-flash.py --release
 
-5. **Optional, check in the simulator:** `sh sim/run-all.sh out/r1.bin` (needs `s51` from `sdcc`).
-6. **Flash** (read [docs/FLASHING.md](docs/FLASHING.md) first; type FLASH, then follow the power-cycle steps it prints):
+   It builds the release from UGREEN's 07.00.54, checks its SHA-256, and asks once before it writes anything: type FLASH, then
+   follow the power-cycle steps it prints. It doesn't matter whether the adapter runs 07.00.54, 07.00.69, MastaG's copy of either
+   or an earlier release. Add `--guided` for spoken instructions if the screen stays black (needs a sound device that is not
+   HDMI: a USB/BT headset, a DualSense, or a Steam Controller's grips).
+5. **Optional, build it yourself and check it in the simulator** (needs `s51` from `sdcc`):
 
-       sudo python3 tools/ch7218-flash.py out/r1.IMG --stock /usr/share/bc250-ch7218-fw/firmware/CH7218A-IMG.G000.07.00.54.IMG
-
-   Add `--guided` for spoken instructions if the screen stays black (needs a sound device that is not HDMI — a USB/BT
-   headset, a DualSense, or a Steam Controller's grips). Adapters that report 07.00.69 are untested and refused unless
-   forced: [docs/FLASHING.md](docs/FLASHING.md).
-7. **Optional, log the link:** `sudo python3 tools/ch7218-watch.py --minutes 60`, see [docs/LOGGING.md](docs/LOGGING.md).
+       python3 build/build.py --stock /usr/share/bc250-ch7218-fw/firmware/CH7218A-IMG.G000.07.00.54.IMG --release 4 r4
+       sh sim/run-all.sh out/r4.bin
+       sudo python3 tools/ch7218-flash.py out/r4.IMG
+6. **Optional, log the link:** `sudo python3 tools/ch7218-watch.py --minutes 60`, see [docs/LOGGING.md](docs/LOGGING.md).
 
 To go back to stock at any time: `sudo python3 tools/ch7218-flash.py /usr/share/bc250-ch7218-fw/firmware/CH7218A-IMG.G000.07.00.54.IMG`.
 Details for every step, other distributions and UGREEN's own download: [docs/BUILDING.md](docs/BUILDING.md).
@@ -101,6 +114,7 @@ Details for every step, other distributions and UGREEN's own download: [docs/BUI
   (#40)](https://github.com/MastaG/linux-cachyos-bc250/issues/40), led to the `dsc-pps-wait` patch.
 - Related kernel change: [opt-in 10-bit 4K60 through a DP-to-HDMI FRL converter
   (#41)](https://github.com/MastaG/linux-cachyos-bc250/pull/41), my pull request to MastaG's kernel.
+- Dolby Vision: the kernel patch builds on work by CroqueMr and Bryan Hoban (dangerouslaser); see [pull request 52](https://github.com/MastaG/linux-cachyos-bc250/pull/52).
 - A r/Bazzite post, ["My theory re: UGREEN adapter
   issues"](https://www.reddit.com/r/Bazzite/comments/1qdauwk/my_theory_re_ugreen_adapter_issues/), got me testing
   bandwidth and DSC. My tests agree with its point that the TV's DSC support matters.

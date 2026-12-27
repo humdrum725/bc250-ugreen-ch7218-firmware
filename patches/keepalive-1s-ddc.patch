@@ -1,0 +1,34 @@
+# keepalive-1s-ddc (keepalive-1s with a guard for monitor control; base 07.00.54), takes the place of slow-keepalive. In 07.00.04, simulated and running on hardware
+# After the stock link check window (16 checks), keep checking once a second for as long as the link is up, as Chrontel's newest
+# dock firmware does (09.08.62, 09.08.65, 09.09.81, 09.09.85). slow-keepalive did it every 8 s. A lost lock is still confirmed by
+# watchdog-recheck before anything retrains, and stock turns the check off (flag 0x3b) while a training runs.
+# - Display number 1 of the stock list keeps the 8 s pace: for it the stock check also retrains on the error counter flag.
+# - While a monitor-control transfer (DDC/CI, started by 0x35ff without waiting) is pending, flag 0x3a, the 8 s pace is used too, so
+#   the check rarely lands inside it and never more often than with slow-keepalive. If the computer never collects the reply, the 8 s pace stays.
+# XRAM: 0x5de6 pace counter, 0x5de7 checks after the window (stops at ff)
+hook 27b1 expect 90 50 79 e0 put 02 75 b0 00
+asm 75b0 <<
+ka:     mov  dptr,#0x5079
+        movx a,@dptr
+        jz   ka_s
+        ljmp 0x27b7             ; stock window still open
+ka_s:   mov  dptr,#0x507a
+        movx a,@dptr
+        cjne a,#1,ka_q
+        sjmp ka_p
+ka_q:   jnb  0x3a,ka_go
+ka_p:   mov  dptr,#0x5de6
+        movx a,@dptr
+        inc  a
+        movx @dptr,a
+        cjne a,#8,ka_x
+        clr  a
+        movx @dptr,a
+ka_go:  mov  dptr,#0x5de7
+        movx a,@dptr
+        inc  a
+        jz   ka_c
+        movx @dptr,a
+ka_c:   lcall 0x65ff
+ka_x:   ljmp 0x27c0
+>>

@@ -54,3 +54,31 @@ sink-debounce stuck-clock fix (carried from release 2), and flashing from stock 
 Note: because the sink-debounce patch changed, building `--release 1` from this tree no longer reproduces 07.00.01. To
 rebuild an earlier release, check out its tag (e.g. `v07.00.01`), which carries that release's patch sources. Each tag
 reproduces its own listed SHA-256.
+
+## 07.00.04
+Base UGREEN 07.00.54. Patches: tmds-watchdog-off version dsc-cap-read-fix link-counters vrr-sink-range sink-debounce
+retrain-guard watchdog-recheck avr-receiver rs-error-log link-state-log dsc-pps-wait freesync-hdmi-dv host-restart
+stream-retry clock-watch link-retry dsc-peak-no-reset keepalive-1s-ddc vrr-low-limit edid-refresh passthrough-off.
+
+| Patch | Fixes | Source of the problem |
+|---|---|---|
+| freesync-hdmi-dv (replaces freesync-hdmi) | the TV never switched to Dolby Vision on AMD graphics | my freesync-hdmi in 07.00.01 to 07.00.03 took the only packet slot |
+| passthrough-off (new) | black screen when 4K120 with DSC is replaced by 4K60 without a gap | stock: DSC pass-through goes off only when the old signal ends |
+| edid-refresh (new) | stuck on a receiver's 1080p list or the adapter's built-in list | stock: display drops under about 1.1 s are ignored |
+| dsc-peak-no-reset (new) | short black flashes at 4K120 | stock: DSC decoder reset on a high level without an error |
+| keepalive-1s-ddc (replaces slow-keepalive) | a lost link was noticed late | stock stops checking; my slow-keepalive checked every 8 s |
+| vrr-low-limit (replaces vrr-60hz) | no VRR below 59 Hz | stock: above 60 Hz only; my vrr-60hz: fixed 59 Hz |
+
+**Flash tool:** `--release` builds and flashes in one step, from any earlier firmware. Adapters on 07.00.69 need no extra option.
+
+Image SHA-256 (`build.py --release 4`):
+`432014a4bf608aa1f7aef2238878e12509c8f8f1bfdd586db84625f00f8187cb`
+Tested on hardware as test build 07.00.53 (everything except passthrough-off) and 07.00.52 (the same as this release apart from
+the version byte and the checksum). With 07.00.53, setting the pass-through bits by hand during a normal 4K60 picture made the TV
+lose it within 2 s. With 07.00.52, a new 4K60 signal with those bits set was cleaned up and shown, 5 of 5 times. On 07.00.53: Dolby Vision profile 8.1 at 4K60
+with DD+ Atmos (Kodi, LG B4 behind a Denon AVR-S760H), a TV switched off and on behind the receiver, and 4K120 HDR with DSC.
+Dolby Vision also needs a kernel patch and a player: see [the README](../README.md#dolby-vision).
+vrr-low-limit, on 07.00.52: 4K at 50 Hz HDR10 with a 45 fps window, the LG B4 shows VRR and a changing rate; the signal held
+for 30 s with VRR off on the PC and 45 s with it on. No kernel change was needed. The flash was from test build 07.00.45, not from stock or release 3.
+The final image was flashed with `ch7218-flash.py --release --guided` on 2026-12-27, from 07.00.52: version 07.00.04 read back, link and
+4K60 HDR picture good. An upgrade from stock or release 3 to this release has not been tried; every image is complete and replaces what is there.

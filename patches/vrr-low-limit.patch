@@ -1,0 +1,17 @@
+# vrr-low-limit (base 07.00.54), takes the place of vrr-60hz. In 07.00.04, tested on hardware at 50 Hz
+# HDMI VRR is allowed from the display's own lowest refresh rate (0x5075, HDMI Forum block of its EDID) instead of a fixed 59 Hz.
+# Without a value, or with one above 59, the limit stays 59 as in vrr-60hz. Chrontel's 09.08.65 also uses the display's value.
+hook 5a58 expect d3 94 3c put 12 75 e0
+asm 75e0 <<
+vl:     mov  dptr,#0x5075
+        movx a,@dptr
+        jz   vl_d
+        cjne a,#59,vl_c
+vl_c:   jc   vl_ok
+vl_d:   mov  a,#59
+vl_ok:  mov  b,a
+        mov  a,r7               ; refresh, low byte; the caller goes on with the high byte and the carry
+        clr  c
+        subb a,b
+        ret
+>>

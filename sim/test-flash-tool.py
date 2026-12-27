@@ -2,7 +2,7 @@
 """Offline test of tools/ch7218-flash.py (69 gate, recovery copy) and tools/ch7218_guided.py (--guided). No adapter, no
 root, no sound; nothing is flashed.   python3 -I sim/test-flash-tool.py [FIRMWARE_DIR]
 FIRMWARE_DIR: UGREEN's 54 and 69 images, default /usr/share/bc250-ch7218-fw/firmware (without them those tests are skipped)."""
-import builtins, contextlib, importlib.util, io, os, sys, time
+import builtins, contextlib, importlib.util, io, os, sys, time, re, shutil, tempfile
 T = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools')
 def load(name, f):
     s = importlib.util.spec_from_file_location(name, os.path.join(T, f)); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); return m
@@ -139,23 +139,20 @@ for c in U.SCREENS: uu.show(c)
 fr = [x for x in got if '╭' in x]; wide = {len(l) for x in fr for l in x.replace('\x1b[H', '').replace('\x1b[J', '').replace('\x1b[K', '').split('\r\n') if l}
 check('all screens drawn, every line equally wide', len(fr) >= len(U.SCREENS) and len(wide) == 1); uu.alt = False
 
-# ---- the 69 gate
-def gate(cur, sha, force, typed=None):
-    asked = []
+# ---- which adapters get a question before the flash
+def gate(cur, new=4, typed=None):
+    asked, out = [], io.StringIO()
     def inp(q=''): asked.append(q); return typed or ''
     old, builtins.input = builtins.input, inp
     try:
-        with contextlib.redirect_stdout(io.StringIO()): F.confirm_adapter(cur, sha, force)
-        return 'go', asked
-    except SystemExit as e: return str(e), asked
+        with contextlib.redirect_stdout(out): F.confirm_adapter(cur, new)
+        return 'go', asked, out.getvalue()
+    except SystemExit as e: return str(e), asked, out.getvalue()
     finally: builtins.input = old
-check('stock 54 and our releases: no extra question', all(gate(v, 'x', False) == ('go', []) for v in (1, 2, 54)))
-check('unknown in-range version (e.g. 07.00.40): warns, needs I UNDERSTAND', gate(40, 'x', False)[0].startswith('cancelled') and gate(40, 'x', False, 'I UNDERSTAND')[0] == 'go')
-r, q = gate(69, 'x', False, F.STATEMENT_69); check('69 without --force-69: refused, not even asked', r.startswith('STOP') and not q)
-check('69 forced, statement typed (any case/spacing)', gate(69, 'x', True, ' hardware may differ  and 69 is not tested ')[0] == 'go')
-check('69 forced, anything else: cancelled', all(gate(69, 'x', True, w).__getitem__(0).startswith('cancelled') for w in ('', 'y', 'FLASH', 'I UNDERSTAND')))
-check('--force-69 does not open other versions', gate(70, 'x', True, F.STATEMENT_69)[0].startswith('cancelled') and gate(None, 'x', True, '')[0].startswith('cancelled'))
-check('69 stock onto 69: no gate', gate(69, F.STOCK69_SHA, False) == ('go', []))
+check('stock 54 and our releases: no note, no question', all(gate(v) == ('go', [], '') for v in (1, 2, 3, 4, 54)))
+r, q, o = gate(69); check('69: a note that it is confirmed to work, no question, no warning', r == 'go' and not q and 'confirmed to' in o and not re.search('WARN|STOP|risk|own risk', o))
+check('69 onto 69: no note', gate(69, 69) == ('go', [], ''))
+check('unknown version (07.00.40, 70, unreadable): needs I UNDERSTAND', all(gate(v)[0].startswith('cancelled') and gate(v, 4, ' i  understand ')[0] == 'go' for v in (40, 70, None)))
 
 # ---- recovery copy and the whole tool, with a fake adapter
 D = sys.argv[1] if len(sys.argv) > 1 else '/usr/share/bc250-ch7218-fw/firmware'
@@ -163,11 +160,18 @@ I = lambda v: os.path.join(D, f'CH7218A-IMG.G000.07.00.{v}.IMG')
 if not (os.path.exists(I(54)) and os.path.exists(I(69))): print('SKIP: no firmware images in ' + D)
 else:
     b54, b69 = open(I(54), 'rb').read(), open(I(69), 'rb').read()
-    def rec(v, need):
-        try: return F.recovery_copy(I(v), need)
+    MOD = [v for v in ('54.nowatchdog-tmds', '54.nowatchdog-tmds+frl', '69.nowatchdog-tmds') if os.path.exists(I(v))]
+    F.PKG = D.rstrip('/') + '/'
+    def rec(path, cur):
+        try:
+            with contextlib.redirect_stdout(io.StringIO()): return F.recovery_copy(path, cur)
         except SystemExit: return None
-    check('recovery copy: 69 adapter takes only 69', rec(69, True) == b69 and rec(54, True) is None)
-    check('recovery copy: 54 and modified 54', rec(54, False) == b54 and (not os.path.exists(I('54.nowatchdog-tmds')) or rec('54.nowatchdog-tmds', False) == b54))
+    check('recovery copy found by itself: 69 for an adapter on 69, else 54', rec(None, 69) == b69 and all(rec(None, v) == b54 for v in (54, 3, None)))
+    check('recovery copy given: 54 or 69 taken for any adapter', all(rec(I(v), c) == b for v, b in ((54, b54), (69, b69)) for c in (54, 69, 3)))
+    check(f'recovery copy: original rebuilt from {len(MOD)} modified copies', MOD and all(rec(I(v), 69) == (b69 if v.startswith('69') else b54) for v in MOD))
+    with tempfile.NamedTemporaryFile() as x:
+        b = bytearray(b69); b[0x1000] ^= 1; n = int.from_bytes(b[:2], 'little'); b[n:n + 2] = (sum(b[2:n]) & 0xffff).to_bytes(2, 'little'); x.write(b); x.flush()
+        check('recovery copy: any other change is refused, checksum right or not', rec(x.name, 69) is None and rec('/nonexistent', 54) is None)
     class Fwu(bytes): pass
     def tool(cur, args, answers, after=None):
         """run main() with everything that touches hardware replaced; returns (exit text, flashed images)"""
@@ -177,7 +181,6 @@ else:
         saved = {n: getattr(F, n) for n in ('find_aux', 'version', 'flash', 'verify', 'FWU_SHA')}
         F.find_aux = lambda: ('/dev/fake', os.dup(null)); F.version = lambda f: cur; F.flash = fake_flash
         F.verify = lambda want: (after or 'good', want); F.FWU_SHA = F.sha(b'fwu')
-        import tempfile
         with tempfile.NamedTemporaryFile() as fw:
             fw.write(b'fwu'); fw.flush()
             argv, sys.argv, ge, os.geteuid, inp, builtins.input = sys.argv, ['x', *args, '--flasher', fw.name], os.geteuid, lambda: 0, builtins.input, lambda q='': next(ans)
@@ -187,15 +190,23 @@ else:
             except SystemExit as e: out = str(e.code)
             finally: sys.argv, os.geteuid, builtins.input = argv, ge, inp; [setattr(F, n, v) for n, v in saved.items()]; os.close(null)
         return out, flashed
-    ST = F.STATEMENT_69
     check('54 -> 54 stock', tool(54, [I(54)], ['flash', '']) == ('0', [b54]))
-    check('69 without force: nothing flashed', tool(69, [I(54), '--stock', I(69)], [])[1] == [])
-    check('69 forced but 54 as recovery copy: nothing flashed', tool(69, [I(54), '--stock', I(54), '--force-69'], [ST])[1] == [])
-    check('69 forced without --stock: nothing flashed', '69' in tool(69, [I(54), '--force-69'], [ST])[0] and tool(69, [I(54), '--force-69'], [ST])[1] == [])
     check('empty answers (a key still held) do not cancel, FLASH still needed', tool(54, [I(54)], ['', '', 'flash', '']) == ('0', [b54]) and tool(54, [I(54)], ['', 'x'])[1] == [])
-    check('69 forced, typed statement but not FLASH: nothing flashed', tool(69, [I(54), '--stock', I(69), '--force-69'], [ST, 'no'])[1] == [])
-    check('69 forced, both typed: flashed', tool(69, [I(54), '--stock', I(69), '--force-69'], [ST, 'FLASH', '']) == ('0', [b54]))
-    check('69 forced, no link: 69 goes back, not 54', tool(69, [I(54), '--stock', I(69), '--force-69'], [ST, 'FLASH', '', 'y'], 'no_link')[1] == [b54, b69])
+    check('69 -> 54: one confirmation, no option needed', tool(69, [I(54)], ['FLASH', '']) == ('0', [b54]))
+    check('69 -> 54: anything but FLASH flashes nothing', all(tool(69, [I(54)], [w])[1] == [] for w in ('no', 'y', 'I UNDERSTAND')))
+    check('69 -> 54, no link: 69 goes back by itself', tool(69, [I(54)], ['FLASH', '', 'y'], 'no_link')[1] == [b54, b69])
+    check('69 -> 54, no link, --stock 54: 54 goes back', tool(69, [I(54), '--stock', I(54)], ['FLASH', '', 'y'], 'no_link')[1] == [b54, b54])
+    check('old instructions with --force-69 still work', tool(69, [I(54), '--stock', I(69), '--force-69'], ['FLASH', '']) == ('0', [b54]))
+    check('unknown version: nothing without I UNDERSTAND', tool(40, [I(54)], ['FLASH'])[1] == [] and tool(40, [I(54)], ['I UNDERSTAND', 'FLASH', ''])[1] == [b54])
+    check('an image and --release together, or neither: refused', tool(54, [I(54), '--release'], [])[1] == [] and tool(54, [], [])[1] == [])
+    if not shutil.which('sdas8051'): print('SKIP: --release (needs sdas8051 from sdcc)')
+    else:
+        rel = [k for k, v in F.KNOWN.items() if v == f'release 07.00.{F.LATEST:02d}'][0]
+        starts = [(c, ['--release'] + (['--base', I(b)] if b else [])) for c, b in ((54, None), (69, None), (3, None), (69, '54.nowatchdog-tmds')) if not b or b in MOD]
+        res = [tool(c, a, ['FLASH', '']) for c, a in starts]
+        check(f'--release from 54, 69, release 3 and a modified 54 as base: the listed release {F.LATEST} is flashed', all(o == '0' and [F.sha(x) for x in f] == [rel] for o, f in res))
+        check('--release from 69, no link: 69 goes back', [F.sha(x) for x in tool(69, ['--release'], ['FLASH', '', 'y'], 'no_link')[1]] == [rel, F.STOCK69_SHA])
+        check('--release with 69 as base: refused with the reason', 'built on 54' in tool(69, ['--release', '--base', I(69)], [])[0])
     class G2:
         class Voice:
             def __init__(s, *a): s.device = None

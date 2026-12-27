@@ -1,0 +1,438 @@
+# edid-refresh (base 07.00.54), takes the place of fallback-retry. In 07.00.04, tested on hardware
+# Part 1 = fallback-retry unchanged (built-in list in use, display answers again). Part 2 is new:
+# After a display drop of less than about 1.1 s stock keeps the old EDID (0x1df0: "ready" still set -> no read). HDMI devices use such a
+# drop to say that their EDID changed. Seen 2026-12-25: TV restarted behind a receiver, computer stuck at the receiver's own 1080p list.
+# - At every EDID read a fingerprint of the raw data is kept: two bytes per block over the first two blocks (h = rotate(h) xor byte, g = g + h).
+#   Byte 0x7e is left out because stock changes the block count there.
+# - A short drop starts a check: 0.5 s later both blocks are read again and compared, once more 3.5 s after that.
+#   One 16-byte row per tick (128 Hz). The wait for a row ends at the next tick at the latest, so a display that holds the bus can't stop the
+#   firmware here (review 12-25; the first version used the endless wait of stock 0x6720). Interrupts are off while a row is set up. If the monitor-
+#   control interrupt (0x35ff) used the mailbox after our row, 0x0732 no longer holds our command 0x44: that reading is thrown away.
+# - Different twice in a row -> the round of part 1 runs: hotplug low about 0.75 s, stock reads everything again. Same -> nothing happens.
+# - At most one such reconnect per 10 s. Failed reads: 8 tries, then quiet. No check while the built-in EDID is in use (part 1 does that).
+# XRAM: 0x5db0 timer (0.25 s), 0x5db1 passes left, 0x5db2 flags (0 fingerprint valid, 1 has a second block, 2 different once), 0x5db3 tries,
+#       0x5db4-0x5db7 fingerprint, 0x5db8 hold-off (0.25 s), counters that stop at ff: 0x5db9 short drops, 0x5dba reconnects
+#       0x5db2 also: 3 difference in this pass, 4 pass running. 0x5da0 offset, 0x5da1-0x5da2 fingerprint so far, 0x5da3 rows not finished in time
+hook 1d40 expect 12 14 40 put 12 76 83                # EDID complete, before stock edits it -> er_sig
+hook 1df3 expect 12 1d a2 put 12 76 86                # display back, EDID still marked ready = short drop -> er_arm
+hook 029c expect e5 08 54 3f put 12 73 b0 00          # main loop, 128 Hz part -> fr (returns A = 0x08 & 0x3f as before)
+asm 73b0 <<
+fr:     mov  a,0x08
+        anl  a,#0x1f
+        jnz  fr_x
+        lcall fr_go
+fr_x:   lcall 0x7680            ; edid-refresh: the check after a short drop
+        mov  a,0x08             ; the replaced stock code
+        anl  a,#0x3f
+        ret
+fr_clr: clr  a
+        mov  dptr,#0x5ddd
+        movx @dptr,a
+        inc  dptr
+        movx @dptr,a
+        ret
+fr_abs: mov  dptr,#0x5dde
+        clr  a
+        movx @dptr,a
+        mov  r5,#0x03
+        ljmp fr_and
+fr_lw:  ljmp fr_w
+fr_lr:  ljmp fr_res
+fr_go:  mov  dptr,#0x5ddd
+        movx a,@dptr
+        jb   0xe3,fr_lw         ; a round is running
+        mov  a,0x0b
+        jnb  0xe7,fr_clr        ; display gone or stock is reading: start over
+        mov  dptr,#0x2409
+        movx a,@dptr
+        jnb  0xe0,fr_abs        ; short absence: keep the rounds, forget the tests
+        mov  r6,#0x5e           ; built-in EDID in use? (0x043d compares with a table stored backwards)
+        mov  r7,#0x08
+        mov  r4,#>fr_id
+        mov  r5,#<fr_id
+        mov  r3,#4
+        lcall 0x043d
+        jc   fr_clr
+        mov  dptr,#0x5ddd
+        movx a,@dptr
+        jb   0xe4,fr_lr         ; a test read was started
+        anl  a,#0x03
+        xrl  a,#0x03
+        jz   fr_r               ; 3 rounds used
+        mov  dptr,#0x5dde
+        movx a,@dptr
+        inc  a
+        movx @dptr,a
+        cjne a,#8,fr_c
+fr_c:   jc   fr_r               ; not 2 s yet
+        clr  0xaf
+        mov  dptr,#0x727
+        movx a,@dptr
+        anl  a,#0x03
+        jz   fr_busy            ; bus in use: try again in 0.25 s
+        mov  a,0x27             ; bits 0x38-0x3a: the PC is between two steps of a monitor-control message (0x35ff)
+        anl  a,#0x07
+        jz   fr_st
+        mov  dptr,#0x5dde       ; give it up to 2 s more, then go on: the flags can stay set after a message
+        movx a,@dptr
+        cjne a,#16,fr_c2
+fr_c2:  jc   fr_busy
+fr_st:
+        mov  dptr,#0x738        ; same setup as stock 0x6759-0x6764: address 0x50, offset 0, 16 bytes
+        mov  a,#0x50
+        movx @dptr,a
+        inc  dptr
+        clr  a
+        movx @dptr,a
+        mov  r5,#0x10
+        mov  r7,#0x44
+        lcall 0x673f            ; start only, no wait
+        setb 0xaf
+        clr  a
+        mov  dptr,#0x5dde
+        movx @dptr,a
+        mov  r5,#0x10
+        sjmp fr_or
+fr_busy: setb 0xaf              ; the timer keeps counting
+fr_r:   ret
+fr_res: mov  dptr,#0x727
+        movx a,@dptr
+        anl  a,#0x03
+        jz   fr_r               ; still running (or stuck): look again later, never wait
+        jb   0xe0,fr_bad        ; error
+        mov  r6,#0x07           ; EDID header in the read buffer 0x0705? (same backwards)
+        mov  r7,#0x05
+        mov  r4,#>fr_hd
+        mov  r5,#<fr_hd
+        mov  r3,#8
+        lcall 0x043d
+        jc   fr_bad
+        mov  dptr,#0x5ddd
+        movx a,@dptr
+        jb   0xe2,fr_go2        ; second good one in a row
+        mov  r5,#0x03
+        lcall fr_and
+        mov  r5,#0x04
+fr_or:  mov  dptr,#0x5ddd
+        movx a,@dptr
+        orl  a,r5
+        movx @dptr,a
+        ret
+fr_bad: mov  dptr,#0x5dd6
+        lcall fr_inc
+        mov  r5,#0x03
+fr_and: mov  dptr,#0x5ddd
+        movx a,@dptr
+        anl  a,r5
+        movx @dptr,a
+        ret
+fr_go2: anl  a,#0x03
+        inc  a
+        orl  a,#0x08
+        movx @dptr,a
+        inc  dptr
+        clr  a
+        movx @dptr,a
+        mov  dptr,#0x5dd5
+        lcall fr_inc
+        anl  0x0b,#0x1f         ; EDID not ready: stock drops hotplug on the next tick
+        ret
+fr_w:   mov  a,0x0b
+        jb   0xe7,fr_done
+        mov  dptr,#0x5dde
+        movx a,@dptr
+        inc  a
+        movx @dptr,a
+        cjne a,#3,fr_r2
+        clr  a
+        movx @dptr,a
+        mov  dptr,#0x2409
+        movx a,@dptr
+        jnb  0xe0,fr_r2         ; display gone meanwhile: stock reads when it returns
+        orl  0x09,#0x10         ; ask for the stock EDID read
+fr_r2:  ret
+fr_done: clr a
+        mov  dptr,#0x5dde
+        movx @dptr,a
+        mov  r5,#0x03
+        sjmp fr_and
+fr_inc: movx a,@dptr            ; +1, stops at ff
+        inc  a
+        jz   fr_i
+        movx @dptr,a
+fr_i:   ret
+fr_id:  .db  0x70,0x38,0x12,0x0d
+fr_hd:  .db  0x00,0xff,0xff,0xff,0xff,0xff,0xff,0x00
+>>
+asm 7680 <<
+        ljmp er_tk              ; 7680
+        ljmp er_sig             ; 7683
+        ljmp er_arm             ; 7686
+er_tk:  mov  dptr,#0x5db2
+        movx a,@dptr
+        jb   0xe4,er_row        ; a pass is running: next row
+        mov  a,0x08
+        anl  a,#0x1f
+        jnz  er_rj              ; the rest 4 times a second
+        mov  dptr,#0x5db8       ; hold-off runs down
+        movx a,@dptr
+        jz   er_t0
+        dec  a
+        movx @dptr,a
+er_t0:  mov  dptr,#0x5db0
+        movx a,@dptr
+        jz   er_rj
+        dec  a
+        movx @dptr,a
+        jnz  er_rj
+        mov  a,0x0b
+        jnb  0xe7,er_rj         ; a full read is on its way: no check needed
+        mov  dptr,#0x5db2
+        movx a,@dptr
+        jb   0xe0,er_ok         ; fingerprint there?
+er_rj:  ret
+er_ok:  anl  a,#0x07
+        orl  a,#0x10            ; start a pass
+        movx @dptr,a
+        mov  dptr,#0x5da0
+        clr  a
+        movx @dptr,a
+        inc  dptr
+        movx @dptr,a
+        inc  dptr
+        movx @dptr,a
+er_row: jb   0x01,er_rj         ; this tick is already over: next one
+        mov  a,0x0b
+        jb   0xe7,er_r1
+er_off: mov  dptr,#0x5db2       ; pass over
+        movx a,@dptr
+        anl  a,#0xe7
+        movx @dptr,a
+        ret
+er_r1:  mov  dptr,#0x2409
+        movx a,@dptr
+        jnb  0xe0,er_tj         ; display away again: later
+        mov  dptr,#0x5da0
+        movx a,@dptr
+        mov  r3,a
+        clr  0xaf
+        mov  a,0x27             ; monitor-control message half way (0x35ff)
+        anl  a,#0x07
+        jz   er_go
+        mov  dptr,#0x5db3       ; the flags can stay set for ever: after 8 tries go on
+        movx a,@dptr
+        cjne a,#8,er_c
+er_c:   jc   er_bz
+er_go:  mov  dptr,#0x727
+        movx a,@dptr
+        anl  a,#0x03
+        jz   er_bz              ; bus in use
+        mov  dptr,#0x738
+        mov  a,#0x50
+        movx @dptr,a
+        inc  dptr
+        mov  a,r3
+        movx @dptr,a
+        mov  r5,#0x10
+        mov  r7,#0x44
+        lcall 0x673f            ; start only
+        setb 0xaf
+er_w:   mov  dptr,#0x727
+        movx a,@dptr
+        anl  a,#0x03
+        jnz  er_dn
+        jnb  0x01,er_w          ; until the next tick at most (bit set by the timer interrupt 0x008b)
+        mov  dptr,#0x5da3
+        lcall er_inc
+er_tj:  sjmp er_try
+er_bz:  setb 0xaf
+        sjmp er_try
+er_dn:  jb   0xe0,er_try        ; error
+        mov  dptr,#0x5da0
+        movx a,@dptr
+        mov  r5,a
+        inc  dptr
+        movx a,@dptr
+        mov  r4,a
+        inc  dptr
+        movx a,@dptr
+        mov  r3,a
+        mov  dptr,#0x705
+        lcall er_h
+        mov  dptr,#0x732        ; still our command? else the interrupt was here
+        movx a,@dptr
+        cjne a,#0x44,er_try
+        mov  dptr,#0x5da0
+        mov  a,r5
+        movx @dptr,a
+        inc  dptr
+        mov  a,r4
+        movx @dptr,a
+        inc  dptr
+        mov  a,r3
+        movx @dptr,a
+        mov  a,r5
+        anl  a,#0x7f
+        jnz  er_r
+        mov  dptr,#0x5db4       ; block complete (R5 = 80 first, 00 second)
+        mov  a,r5
+        jnz  er_b1
+        mov  dptr,#0x5db6
+er_b1:  movx a,@dptr
+        xrl  a,r4
+        mov  r4,a
+        inc  dptr
+        movx a,@dptr
+        xrl  a,r3
+        orl  a,r4
+        mov  dptr,#0x5db2
+        jz   er_b2
+        movx a,@dptr
+        orl  a,#0x08
+        movx @dptr,a
+er_b2:  movx a,@dptr
+        mov  r4,a
+        mov  a,r5
+        jz   er_ev
+        mov  a,r4
+        jnb  0xe1,er_ev         ; no second block
+        clr  a
+        mov  dptr,#0x5da1
+        movx @dptr,a
+        inc  dptr
+        movx @dptr,a
+        ret
+er_ev:  mov  a,r4
+        anl  a,#0xe7
+        xch  a,r4               ; R4 = flags without the pass bits
+        mov  dptr,#0x5db2
+        jb   0xe3,er_df
+        mov  a,r4
+        anl  a,#0xfb
+        movx @dptr,a
+        mov  dptr,#0x5db1
+        movx a,@dptr
+        dec  a
+        movx @dptr,a
+        jz   er_r
+        mov  a,#14              ; same: look once more in 3.5 s
+er_st:  mov  dptr,#0x5db0
+        movx @dptr,a
+er_r:   ret
+er_try: lcall er_off
+        mov  dptr,#0x5db3
+        movx a,@dptr
+        inc  a
+        movx @dptr,a
+        cjne a,#17,er_ty
+er_ty:  jnc  er_r               ; give up
+        mov  a,#2
+        sjmp er_st
+er_df:  mov  a,r4
+        jb   0xe2,er_d2
+        orl  a,#0x04            ; first time: read again to be sure
+        movx @dptr,a
+        mov  a,#1
+        sjmp er_st
+er_d2:  movx @dptr,a
+        mov  dptr,#0x5db8
+        movx a,@dptr
+        jz   er_d3
+        mov  a,#4               ; a reconnect less than 10 s ago: wait
+        sjmp er_st
+er_d3:  mov  a,#40
+        movx @dptr,a
+        mov  dptr,#0x5dba
+        lcall er_inc
+        mov  dptr,#0x5ddd       ; start the round of part 1 (fr_w): it asks for the stock read after 0.75 s
+        movx a,@dptr
+        anl  a,#0x03
+        orl  a,#0x08
+        movx @dptr,a
+        inc  dptr
+        clr  a
+        movx @dptr,a
+        anl  0x0b,#0x1f         ; EDID not ready: stock drops hotplug on the next tick
+        ret
+er_h:   mov  a,r5               ; 16 bytes at DPTR, R5 = their offset, goes on with R4 and R3
+        xrl  a,#0x7e
+        jz   er_hn
+        movx a,@dptr
+        xch  a,r4
+        rl   a
+        xrl  a,r4
+        mov  r4,a
+        add  a,r3
+        mov  r3,a
+er_hn:  inc  dptr
+        inc  r5
+        mov  a,r5
+        anl  a,#0x0f
+        jnz  er_h
+        ret
+er_h8:  mov  r4,#0              ; the block at DPTR (offset R5)
+        mov  r3,#0
+er_h9:  lcall er_h
+        mov  a,r5
+        anl  a,#0x7f
+        jnz  er_h9
+        ret
+er_inc: movx a,@dptr
+        inc  a
+        jz   er_i
+        movx @dptr,a
+er_i:   ret
+er_sig: mov  dptr,#0x5db0
+        clr  a
+        movx @dptr,a
+        mov  r6,#0x5e           ; built-in EDID?
+        mov  r7,#0x08
+        mov  r4,#>er_id
+        mov  r5,#<er_id
+        mov  r3,#4
+        lcall 0x043d
+        mov  a,#0
+        jnc  er_s2
+        mov  dptr,#0x5e00
+        mov  r5,#0
+        lcall er_h8
+        mov  dptr,#0x5db4
+        mov  a,r4
+        movx @dptr,a
+        inc  dptr
+        mov  a,r3
+        movx @dptr,a
+        mov  dptr,#0x5e80
+        mov  r5,#0x80
+        lcall er_h8
+        mov  dptr,#0x5db6
+        mov  a,r4
+        movx @dptr,a
+        inc  dptr
+        mov  a,r3
+        movx @dptr,a
+        mov  dptr,#0x5e7e
+        movx a,@dptr
+        jz   er_s1
+        mov  a,#0x02
+er_s1:  orl  a,#0x01
+er_s2:  mov  dptr,#0x5db2
+        movx @dptr,a
+        ljmp 0x1440
+er_arm: mov  dptr,#0x5db0
+        mov  a,#2
+        movx @dptr,a
+        inc  dptr
+        movx @dptr,a
+        inc  dptr
+        movx a,@dptr
+        anl  a,#0x03
+        movx @dptr,a
+        inc  dptr
+        clr  a
+        movx @dptr,a
+        mov  dptr,#0x5db9
+        lcall er_inc
+        ljmp 0x1da2
+er_id:  .db  0x70,0x38,0x12,0x0d
+>>

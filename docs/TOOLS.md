@@ -18,6 +18,7 @@ key-storage areas. Tools that use the adapter pause a running `ch7218-watch` sys
 | tools/ch7218-dsc.py | yes | adapter | XRAM 0x5dec-0x5ded (lost at power-off) | yes (re-detect) |
 | tools/ch7218-dsc-test.py | yes | adapter | amdgpu debugfs dsc_clock_en | yes, twice |
 | tools/ch7218-unstick.py | yes | adapter | XRAM 0x5020 or 0x5dc8-0x5dc9 | yes (re-detect) |
+| tools/ch7218-dv-label.py | yes | adapter packet type (0x2253) | sets it to Dolby Vision / HDR10+ while it runs; only for 07.00.01 to 07.00.03 | no |
 | ghidra/extract-code.py | no | stock image | a .bin | - |
 
 ## build/build.py
@@ -37,7 +38,8 @@ Simulators that take `54|69` also carry the addresses for 07.00.69, which I used
 `sudo python3 tools/ch7218-watch.py [--log-dir DIR] [--minutes N] [--recover] [--user NAME]`. Polls the adapter every
 0.3 s and logs changes, a heartbeat each minute, kernel DRM lines (if journalctl exists) and connector changes, into
 hourly files `watch-YYYYMMDD-HH.log` (72 kept). Drops root right after opening the devices. `--recover` lets it ask
-amdgpu to re-detect while the FRL link is dead after a firmware give-up. Fields and event lines: [LOGGING.md](LOGGING.md).
+amdgpu to re-detect if the FRL link is still dead 8 s after the display came back (at most 3 times), and once after 45 s
+without a sign of the display; link-retry in the firmware goes first. Test: `sim/test-watch-recover.py`. Fields and event lines: [LOGGING.md](LOGGING.md).
 To run it as a service, a unit like this works (adjust paths and user):
 
     [Service]
@@ -57,13 +59,13 @@ sequence without touching hardware. Default range `0x0000-0xEFFF` (`0xF000-0xFFD
 so the image is **partial** (60 KB, not a 64 KB `.IMG`) - for inspecting and comparing firmware, **not for flashing**. To
 recover an adapter, flash a known-good stock `.IMG` with `ch7218_fwu` (it rewrites only `0x0000-0xEFFF` and preserves the
 per-unit area), not this dump. It never erases or writes the flash and never sets the fw2 switch (`0x2240`); it pauses `ch7218-watch` for
-the read. **Status: the read method is proven on one end user's adapter; not yet run on our own hardware.**
+the read. **Status: the read method is proven on one end user's adapter; also checked on our own UGREEN adapter: equal to the flashed image, picture stayed on.**
 
 ## tools/ch7218-flash.py
 Flash with checks and a guided power cycle. `--guided`: spoken instructions and held keys for a black screen (module
 `ch7218_guided.py`, clips in `voice/`; a Steam Controller (2026) can be the non-HDMI audio device through
-`ch7218_grips.py`, loudness `--grip-gain`); `--rehearse`: the same checks without flashing; `--force-69`: adapters that
-run 07.00.69, untested. See [FLASHING.md](FLASHING.md).
+`ch7218_grips.py`, loudness `--grip-gain`); `--rehearse`: the same checks without flashing; `--release`: build the current
+release and flash it, from any earlier firmware, 07.00.69 included. See [FLASHING.md](FLASHING.md).
 
 ## tools/ch7218_grips.py
 Plays the `--guided` voice clips on a Steam Controller (2026)'s grip actuators (8 kHz mono mu-law over HID, with speech

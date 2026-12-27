@@ -1,0 +1,36 @@
+# dsc-peak-no-reset (base 07.00.54). In 07.00.04, tested on hardware
+# While DSC runs, stock resets its DSC decoder when the peak value 0x205f is above 0x8c, also when the decoder reports no error.
+# Each reset makes the display drop out for about 0.4 s (black flash; measured on one monitor 2026-12-23), and the value can climb again
+# at once, which gives a burst of flashes. This patch skips that reset while both error bits of 0x2056 are clear.
+# - With error bit 0 or 1 set, stock decides as before. The checks at stream start (0x2703) are not changed.
+# XRAM: 0x5dbb 1 = skipping now, 0x5dbc times a reset was skipped (stops at ff)
+hook 2882 expect 90 20 5f e0 put 12 75 80 00          # peak read -> pn_c (returns A = 0x205f, or 0 = leave it alone)
+asm 7580 <<
+pn_c:   mov  dptr,#0x205f
+        movx a,@dptr
+        mov  r7,a               ; r7 is free here: stock loads it only for the reset
+        setb c
+        subb a,#0x8c
+        jc   pn_lo              ; not above the limit
+        mov  dptr,#0x2056
+        movx a,@dptr
+        anl  a,#0x03
+        jnz  pn_r               ; a real error: as stock
+        mov  dptr,#0x5dbb
+        movx a,@dptr
+        jnz  pn_z
+        inc  a
+        movx @dptr,a
+        inc  dptr
+        movx a,@dptr
+        inc  a
+        jz   pn_z
+        movx @dptr,a
+pn_z:   clr  a
+        ret
+pn_lo:  clr  a
+        mov  dptr,#0x5dbb
+        movx @dptr,a
+pn_r:   mov  a,r7
+        ret
+>>

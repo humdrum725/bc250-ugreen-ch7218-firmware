@@ -4,7 +4,7 @@
   sudo python3 ch7218-dump.py OUT.bin [--start 0] [--length 0xF000] [--verify] [--node /dev/drm_dp_auxN]
   python3 ch7218-dump.py OUT.bin --dry-run        print the AUX operations for one chunk; touches no hardware
 
-The adapter loads its firmware from an external SPI flash at power-on, through a SPI controller the firmware
+The adapter loads its firmware from the SPI flash inside the chip at power-on, through a SPI controller the firmware
 exposes in XRAM page 0x0500. This drives that controller's fast-read (opcode 0x0B) over the DisplayPort AUX
 vendor window to read the flash out, 16 bytes at a time (method from UGREEN's updater `ch7218_fwu`,
 `CH7218_FW_Read_Flash`, reported by an end user; see docs/FLASHING.md "Recovery").
@@ -20,7 +20,7 @@ read or shared (the updater also skips it when it erases/verifies). The result i
 
 --verify reads the whole range a second time and checks the two passes match. Needs root (the AUX node is root-only).
 If the logger (ch7218-watch) is running it is paused for the dump and restarted after, because AUX is single-reader.
-STATUS: the read method is proven on one end user's adapter; NOT yet run on our own hardware. Treat as experimental.
+STATUS: the read method is proven on one end user's adapter; also checked on our own UGREEN adapter: equal to the flashed image, picture stayed on.
 """
 import argparse, glob, hashlib, os, subprocess, sys, time
 
