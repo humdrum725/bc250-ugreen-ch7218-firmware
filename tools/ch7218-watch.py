@@ -177,9 +177,10 @@ gu_last = None; dead = None
 
 
 def recover_check():
-    # FRL give-up counter 0x5df3 goes up -> "dead" episode. While dead: re-detect at once when the sink's interrupt
-    # status 0x2409 bits 1:0 change (seen when a receiver switched back to this input), else every 10 s for a minute,
-    # then every 30 s. Ends when the link locks again (SCDC 0x40 mirror 0x5df0 has every lane of mask 0x514d).
+    # FRL give-up counter 0x5df3 goes up -> "dead" episode. The firmware's own link-retry gets the first go: a re-detect restarts
+    # its waiting time. Only if the link is still down 8 s after the sink came back (interrupt status 0x2409 bits 1:0 change, seen
+    # when a receiver switched back to this input) we re-detect, at most 3 times per return; and once after 45 s without a return
+    # (for firmware without link-retry). Ends when the link locks again (SCDC 0x40 mirror 0x5df0 has every lane of mask 0x514d).
     # Logs the sink's EDID manufacturer/product ID (not its serial number) so reports show which sink does what.
     global gu_last, dead
     now = time.time()
@@ -189,7 +190,7 @@ def recover_check():
     up = m[0] != 0 and (l[0] & m[0]) == m[0]
     if gu_last is not None and g[0] != gu_last and g[0] != 0 and dead is None:
         e = rd(0x5e08, 4)
-        dead = dict(t0=now, last=now - 7, tries=0, i9=i9[0], blips=0)
+        dead = dict(t0=now, last=0, tries=0, i9=i9[0], blips=0, ret=0, n=0)
         out(f'recover dead-start (FRL training gave up, count {g[0]}; sink EDID mfg/product {e.hex() if e else "?"}; '
             f'int2409 {i9[0]:02x})')
     gu_last = g[0]
@@ -203,10 +204,11 @@ def recover_check():
         if (i9[0] ^ dead['i9']) & 0x03:
             dead['blips'] += 1
             out(f'recover int2409 {dead["i9"]:02x}->{i9[0]:02x} while dead (sink HPD {"on" if h[0] & 0x20 else "off"})')
-            if now - dead['last'] >= 2: reason = 'int2409 sink-return'
+            if now - dead['last'] >= 5: dead['ret'] = now; dead['n'] = 0   # not the echo of our own re-detect
         dead['i9'] = i9[0]
-    period = 10 if now - dead['t0'] < 60 else 30
-    if reason is None and now - dead['last'] >= period: reason = f'fallback {period} s'
+    if dead['ret'] and dead['n'] < 3 and now - max(dead['ret'], dead['last']) >= 8:
+        reason = f'still no link 8 s after the {"sink came back" if not dead["n"] else "last try"}'; dead['n'] += 1
+    elif not dead['ret'] and not dead['tries'] and now - dead['t0'] >= 45: reason = 'once, 45 s without a link'
     if reason is None: return
     dead['last'] = now
     if f'{CONN}=connected' not in drm(): return

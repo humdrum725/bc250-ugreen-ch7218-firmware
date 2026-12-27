@@ -38,7 +38,8 @@ Simulators that take `54|69` also carry the addresses for 07.00.69, which I used
 `sudo python3 tools/ch7218-watch.py [--log-dir DIR] [--minutes N] [--recover] [--user NAME]`. Polls the adapter every
 0.3 s and logs changes, a heartbeat each minute, kernel DRM lines (if journalctl exists) and connector changes, into
 hourly files `watch-YYYYMMDD-HH.log` (72 kept). Drops root right after opening the devices. `--recover` lets it ask
-amdgpu to re-detect while the FRL link is dead after a firmware give-up. Fields and event lines: [LOGGING.md](LOGGING.md).
+amdgpu to re-detect if the FRL link is still dead 8 s after the display came back (at most 3 times), and once after 45 s
+without a sign of the display; link-retry in the firmware goes first. Test: `sim/test-watch-recover.py`. Fields and event lines: [LOGGING.md](LOGGING.md).
 To run it as a service, a unit like this works (adjust paths and user):
 
     [Service]
