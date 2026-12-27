@@ -33,8 +33,8 @@ It takes three parts, and all three have to be there:
 | Part | What it does | Where |
 |---|---|---|
 | This firmware, **07.00.04** or newer | passes the Dolby Vision packet on to the TV. 07.00.01 to 07.00.03 block it on AMD graphics | [docs/RELEASES.md](docs/RELEASES.md) |
-| A kernel with the Dolby Vision patch, started with `amdgpu.dv_pcon=1` | sends the packet to the adapter and leaves the picture unchanged | [KERNEL PR], for MastaG's kernel |
-| A player that prepares the Dolby Vision picture | Kodi with CroqueMr's Dolby Vision work | [KODI REPO] |
+| A kernel with the Dolby Vision patch, started with `amdgpu.dv_pcon=1` | sends the packet to the adapter and leaves the picture unchanged | [pull request 52](https://github.com/MastaG/linux-cachyos-bc250/pull/52), for MastaG's kernel |
+| A player that prepares the Dolby Vision picture | Kodi with CroqueMr's Dolby Vision work | [kodi-bc250](https://github.com/humdrum725/kodi-bc250) |
 
 If you stay on an older release, `sudo python3 tools/ch7218-dv-label.py` lets the packet through while it runs.
 
