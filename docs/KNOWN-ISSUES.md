@@ -8,7 +8,7 @@
 - **Short picture drops without DSC behind a receiver.** More frequent than with DSC (5 in 5.4 h against 5 in 24.5 h in my logs of December 25 and 26).
   Stock 07.00.54 did it too in a short test. A mode that uses DSC, such as 4K120, avoids most of them here.
 - **"All lanes locked" without FLT_ready** (`scdc0705` starts with `1e` instead of `5e`). Stock and this firmware don't react to it. In my logs it never
-  lasted longer than 1.5 s with a good picture. If you have a bad or missing picture, please report this value.
+  lasted longer than 1.5 s with a picture known to be good. If you have a bad or missing picture, please report this value.
 - **The FreeSync label comes about 3 s after a picture starts** (07.00.04), because the adapter looks for Dolby Vision or HDR10+ first.
 - **A Dolby Vision or HDR10+ packet that starts in the middle of a picture with VRR on is not picked up** until the next picture start.
 
