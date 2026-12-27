@@ -114,7 +114,7 @@ Details for every step, other distributions and UGREEN's own download: [docs/BUI
   (#40)](https://github.com/MastaG/linux-cachyos-bc250/issues/40), led to the `dsc-pps-wait` patch.
 - Related kernel change: [opt-in 10-bit 4K60 through a DP-to-HDMI FRL converter
   (#41)](https://github.com/MastaG/linux-cachyos-bc250/pull/41), my pull request to MastaG's kernel.
-- Dolby Vision: the kernel patch builds on work by CroqueMr and Bryan Hoban (dangerouslaser); see [KERNEL PR].
+- Dolby Vision: the kernel patch builds on work by CroqueMr and Bryan Hoban (dangerouslaser); see [pull request 52](https://github.com/MastaG/linux-cachyos-bc250/pull/52).
 - A r/Bazzite post, ["My theory re: UGREEN adapter
   issues"](https://www.reddit.com/r/Bazzite/comments/1qdauwk/my_theory_re_ugreen_adapter_issues/), got me testing
   bandwidth and DSC. My tests agree with its point that the TV's DSC support matters.
