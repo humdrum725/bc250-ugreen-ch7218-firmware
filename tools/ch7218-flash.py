@@ -18,8 +18,8 @@ Steps:
  2. check the image: valid CH7218 image structure (length, 16-bit sum), known image or one you built yourself
     (a self-built image needs --allow-self-built and must have been made by build/build.py: it carries its build report)
  3. have a recovery copy ready: UGREEN's own image, 07.00.69 for an adapter that runs 69, else 07.00.54. It is taken from
-    MastaG's package, or give --stock PATH (SHA-256 checked). The adapter's flash cannot be read back over AUX, so "backup"
-    means: the known-good UGREEN image is ready to go back.
+    MastaG's package, or give --stock PATH (SHA-256 checked). ch7218-dump.py can read the adapter's flash,
+    but not all of it, so that copy cannot be flashed back. "Backup" therefore means: the known-good UGREEN image is ready to go back.
  4. ask, then flash (the updater always opens /dev/drm_dp_aux1, so it runs in a private mount namespace where
     /dev/drm_dp_aux1 is your adapter - the same method MastaG's wrapper uses)
  5. ask you to power-cycle the adapter (unplug it from the BC-250 and the HDMI cable from it, wait 5 s, plug both back)

@@ -59,7 +59,7 @@ sequence without touching hardware. Default range `0x0000-0xEFFF` (`0xF000-0xFFD
 so the image is **partial** (60 KB, not a 64 KB `.IMG`) - for inspecting and comparing firmware, **not for flashing**. To
 recover an adapter, flash a known-good stock `.IMG` with `ch7218_fwu` (it rewrites only `0x0000-0xEFFF` and preserves the
 per-unit area), not this dump. It never erases or writes the flash and never sets the fw2 switch (`0x2240`); it pauses `ch7218-watch` for
-the read. **Status: the read method is proven on one end user's adapter; not yet run on our own hardware.**
+the read. **Status: the read method is proven on one end user's adapter; also checked on our own UGREEN adapter: equal to the flashed image, picture stayed on.**
 
 ## tools/ch7218-flash.py
 Flash with checks and a guided power cycle. `--guided`: spoken instructions and held keys for a black screen (module
