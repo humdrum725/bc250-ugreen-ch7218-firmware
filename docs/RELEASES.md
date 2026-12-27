@@ -80,3 +80,5 @@ with DD+ Atmos (Kodi, LG B4 behind a Denon AVR-S760H), a TV switched off and on 
 Dolby Vision also needs a kernel patch and a player: see [the README](../README.md#dolby-vision).
 vrr-low-limit, on 07.00.52: 4K at 50 Hz HDR10 with a 45 fps window, the LG B4 shows VRR and a changing rate; the signal held
 for 30 s with VRR off on the PC and 45 s with it on. No kernel change was needed. The flash was from test build 07.00.45, not from stock or release 3.
+The final image was flashed with `ch7218-flash.py --release --guided` on 2026-12-27, from 07.00.52: version 07.00.04 read back, link and
+4K60 HDR picture good. An upgrade from stock or release 3 to this release has not been tried; every image is complete and replaces what is there.

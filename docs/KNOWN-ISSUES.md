@@ -5,6 +5,7 @@
   a restart of the HDMI side didn't clear it, a restart of the DisplayPort side did. A change of refresh rate usually does that.
 - **Scrambled picture after quick mode changes, cause unknown.** Seen once behind a Denon receiver: 4K60, about 2 s of 4K120 with DSC, 4K60 again.
   The picture stayed shifted sideways with wrong colors, with normal adapter readings, until the receiver's input was switched away and back.
+  The same change 14 more times (2026-12-27): it didn't come back.
 - **Short picture drops without DSC behind a receiver.** More frequent than with DSC (5 in 5.4 h against 5 in 24.5 h in my logs of December 25 and 26).
   Stock 07.00.54 did it too in a short test. A mode that uses DSC, such as 4K120, avoids most of them here.
 - **"All lanes locked" without FLT_ready** (`scdc0705` starts with `1e` instead of `5e`). Stock and this firmware don't react to it. In my logs it never
