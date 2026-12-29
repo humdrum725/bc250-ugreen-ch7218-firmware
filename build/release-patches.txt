@@ -3,7 +3,6 @@ version
 dsc-cap-read-fix
 link-counters
 vrr-sink-range
-sink-debounce
 retrain-guard
 watchdog-recheck
 avr-receiver
